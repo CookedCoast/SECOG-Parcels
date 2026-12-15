@@ -10,15 +10,13 @@
 
 <style>
   :root {
-    --ink: #1f2d5c;
-    --ink-soft: #444444;
-    --line: #d6dbe3;
+    --ink: #1b2027;
+    --ink-soft: #4a5361;
+    --line: #d7dce2;
     --panel: #ffffff;
-    --accent: #1f73ae;
-    --navy: #20326e;
-    --green: #76b053;
-    --accent-soft: #e3eff8;
-    --bg: #f0f0f0;
+    --accent: #2f5d50;
+    --accent-soft: #e7efec;
+    --bg: #eef1f3;
   }
   html, body {
     margin: 0;
@@ -166,7 +164,7 @@
     cursor: pointer;
     margin-bottom: 8px;
   }
-  button:hover { background: var(--navy); }
+  button:hover { background: #244a40; }
   button.secondary {
     background: transparent;
     color: var(--accent);
@@ -233,10 +231,12 @@
     flex-direction: column;
     overflow: hidden;
   }
-  .details-tab-bar { margin-bottom: 8px; }
+  .details-tab-bar { margin-bottom: 8px; flex-wrap: wrap; }
   .details-tab-bar button {
     font-size: 11.5px;
     padding: 8px 4px;
+    flex: 1 1 auto;
+    white-space: nowrap;
   }
   #parcelDetailsContent { display: none; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; }
   #parcelDetailsContent.open { display: flex; }
@@ -567,60 +567,240 @@
     font-size: 14px;
   }
 
-  /* SECOG branding (colors from secogct.gov) */
+  /* ===== Atlas-style layout: header, tool rail, floating tool panels, right sidecar ===== */
+  :root { --navy: #0a2a66; --blue: #0c64a8; --green: #76b25b; }
+  #appHeader { position: absolute; top: 0; left: 0; right: 0; height: 48px; z-index: 1100; background: var(--navy); color: #fff;
+    display: flex; align-items: center; gap: 16px; padding: 0 14px; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+  #appHeader .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
+  #appHeader .viewSwitch { display: flex; margin-left: 12px; background: rgba(255,255,255,.12); border-radius: 6px; padding: 2px; }
+  #appHeader .viewSwitch button { width: auto; margin: 0; padding: 6px 16px; background: transparent; color: #cfe0f3; border-radius: 4px; font-size: 13px; font-weight: 600; }
+  #appHeader .viewSwitch button.active { background: #fff; color: var(--navy); }
+  #appHeader .spacer { flex: 1; }
+  #appHeader .hdrBtn { width: auto; margin: 0; padding: 6px 12px; background: rgba(255,255,255,.14); color: #fff; font-size: 12.5px; }
+  #mapCell { top: 48px !important; }
+  #toolRail { position: absolute; left: 12px; top: 60px; z-index: 1000; width: 60px; background: var(--panel); border-radius: 10px;
+    box-shadow: 0 4px 18px rgba(0,0,0,.2); padding: 6px 4px; display: flex; flex-direction: column; gap: 2px; }
+  #toolRail button { width: 100%; margin: 0; padding: 8px 2px; background: transparent; color: var(--ink-soft); border-radius: 6px;
+    font-size: 10.5px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  #toolRail button .ic { line-height: 1; display:flex; } #toolRail button .ic .ico { width: 22px; height: 22px; }
+  .ico { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; flex: none; }
+  #toolRail button:hover { background: var(--accent-soft); }
+  #toolRail button.active { background: var(--navy); color: #fff; }
+  #leftPanel, #rightPanel, #mapToolbar { left: 84px !important; top: 60px !important; bottom: 12px; width: 300px !important; display: none; }
+  #leftPanel.toolOpen, #rightPanel.toolOpen { display: flex; }
+  #mapToolbar { bottom: auto; max-height: calc(100% - 140px); overflow-y: auto; }
+  #mapToolbar.toolOpen { display: block; }
+  #leftPanelToggle, #rightPanelToggle, #mapToolbarToggle { display: none; }
+  .details-half { display: none; }
+  #sidecar { position: absolute; right: 12px; top: 60px; bottom: 12px; width: 370px; z-index: 950; background: var(--panel); border-radius: 10px;
+    box-shadow: 0 4px 18px rgba(0,0,0,.25); display: none; flex-direction: column; overflow: hidden; }
+  #sidecar.open { display: flex; }
+  #scHead { background: var(--navy); color: #fff; padding: 12px 14px; display: flex; justify-content: space-between; gap: 8px; }
+  #scTitle { font-weight: 700; font-size: 15px; } #scSub { font-size: 12px; color: #b9cde4; margin-top: 2px; }
+  #scClose { width: auto; margin: 0; background: transparent; color: #fff; padding: 0 6px; font-size: 18px; }
+  #scActions { display: flex; gap: 4px; padding: 8px; border-bottom: 1px solid var(--line); }
+  #scActions button { margin: 0; flex: 1; width: auto; padding: 6px 2px; font-size: 11.5px; }
+  #scStats { display: grid; grid-template-columns: repeat(4, 1fr); background: #0c64a8; color: #fff; text-align: center; }
+  #scStats div { padding: 8px 2px; font-size: 10.5px; color: #b9cde4; } #scStats b { display: block; color: #fff; font-size: 13px; }
+  #scBody { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px 12px; }
+  #tableView { position: absolute; top: 48px; left: 0; right: 0; bottom: 0; z-index: 980; background: var(--bg); display: none; flex-direction: column; padding: 12px; }
+  #tableView.open { display: flex; }
+  #tableBar { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 13px; }
+  #tableBar button { width: auto; margin: 0; padding: 6px 12px; font-size: 12.5px; }
+  #tableWrap { flex: 1; min-height: 0; overflow: auto; background: #fff; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+  #tableWrap table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  #tableWrap th { position: sticky; top: 0; background: var(--navy); color: #fff; text-align: left; padding: 8px 10px; cursor: pointer; white-space: nowrap; }
+  #tableWrap td { padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  #tableWrap tr:hover td { background: var(--accent-soft); cursor: pointer; }
+  #printFrame { position: absolute; display: none; z-index: 900; pointer-events: none; border: 2px dashed #fff;
+    box-shadow: 0 0 0 9999px rgba(18,53,91,.40); }
+  #printFrame.on { display: block; }
+  #printFrame span { position: absolute; top: -26px; left: 0; font-size: 12px; color: #fff; background: var(--navy); padding: 3px 8px; border-radius: 4px; white-space: nowrap; }
+  #markupPanel { position: absolute; left: 84px; top: 60px; width: 300px; z-index: 1000; background: var(--panel); border-radius: 10px;
+    box-shadow: 0 4px 18px rgba(0,0,0,.2); display: none; }
+  #markupPanel.toolOpen { display: block; }
+  .mk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+  .mk-grid button, .mk-grid input { margin: 0; width: 100%; } .mk-grid input[type=color] { height: 34px; padding: 2px; }
+  .mk.active { background: var(--navy); color: #fff; }
+  #askWrap { position: relative; display: flex; gap: 6px; flex: 0 1 460px; }
+  #askInput { flex: 1; margin: 0; padding: 7px 10px; border-radius: 6px; border: none; font-size: 13px; }
+  #askBtn { margin: 0; width: auto; }
+  #askStatus { position: absolute; top: 40px; left: 0; right: 0; background: #fff; color: var(--ink); border-radius: 6px; padding: 8px 10px;
+    font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.25); display: none; }
+  #askStatus.on { display: block; }
+
+  /* ===== Polish: Atlas-like buttons, headers, field values ===== */
+  :root { --accent: #0c64a8; --accent-soft: #e6eef8; }
+  button { border-radius: 6px; box-shadow: 0 1px 2px rgba(0,0,0,.15); transition: background .12s, box-shadow .12s; }
+  button:hover { background: #0a2a66; box-shadow: 0 2px 6px rgba(0,0,0,.22); }
+  button.secondary { box-shadow: none; border-color: #b9c8db; }
+  button.secondary:hover { border-color: var(--accent); }
+  .tool-section h2, #mapToolbar h3 { text-transform: uppercase; letter-spacing: .6px; font-size: 11px; color: var(--navy); border-left: 3px solid var(--navy); padding-left: 8px; }
+  .details-pane .section-title { background: #eef3f9; color: var(--navy); text-transform: uppercase; letter-spacing: .5px; font-size: 11px;
+    padding: 6px 8px; border-radius: 4px; margin: 12px 0 4px; }
+  .details-pane td.label { font-size: 11px; text-transform: uppercase; letter-spacing: .3px; color: #6b7686; }
+  .details-pane td { border-bottom: 1px solid #eef1f5; padding: 6px 6px 6px 0; }
+  .details-pane td:not(.label) { font-weight: 600; color: var(--ink); }
+  input[type=text], input[type=number], select { border-radius: 6px; }
+  #hoverTip { position: absolute; z-index: 1050; display: none; pointer-events: none; background: #fff; border-radius: 8px; padding: 8px 10px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.3); font-size: 12px; border-top: 3px solid var(--navy); max-width: 260px; }
+  #hoverTip b { display: block; font-size: 13px; color: var(--navy); margin-bottom: 2px; }
+  #hoverTip span { display: block; color: var(--ink-soft); }
+  #coordBar { position: absolute; left: 12px; bottom: 12px; z-index: 1000; background: rgba(255,255,255,.92); border-radius: 6px; padding: 4px 10px;
+    font: 12px ui-monospace, Consolas, monospace; color: var(--ink); box-shadow: 0 1px 6px rgba(0,0,0,.2); pointer-events: none; }
+  #appHeader .viewSwitch button:hover { background: rgba(255,255,255,.2); color: #fff; box-shadow: none; }
+  #appHeader .viewSwitch button.active:hover { background: #fff; color: var(--navy); }
+  #appHeader .hdrBtn:hover { background: rgba(255,255,255,.28); }
+  #toolRail button.active:hover, .mk.active:hover { background: var(--navy); color: #fff; }
+  #scClose:hover { background: rgba(255,255,255,.15); box-shadow: none; }
+  #gPane { position: absolute; top: 60px; bottom: 12px; right: 394px; width: 540px; z-index: 960; background: var(--panel); border-radius: 10px;
+    box-shadow: 0 4px 18px rgba(0,0,0,.3); display: none; flex-direction: column; overflow: hidden; }
+  #gPane.open { display: flex; }
+  #gHead { background: var(--navy); color: #fff; display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
+  #gTabs { display: flex; gap: 4px; flex: 1; } #gTabs button { margin: 0; width: auto; padding: 5px 10px; background: rgba(255,255,255,.14); font-size: 12px; box-shadow: none; }
+  #gTabs button.active { background: #fff; color: var(--navy); }
+  #gTabs button:hover { background: rgba(255,255,255,.25); } #gTabs button.active:hover { background: #fff; }
+  #gExternal { color: #cfe0f3; font-size: 12px; } #gClose { margin: 0; width: auto; background: transparent; padding: 0 6px; box-shadow: none; }
+  #gLayers { display: none; gap: 12px; padding: 6px 10px; font-size: 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  #gLayers label { display: flex; align-items: center; gap: 4px; margin: 0; } #gLayers input { width: auto; margin: 0; }
+  #gView { flex: 1; min-height: 0; } #gMsg { padding: 8px 10px; font-size: 12px; color: var(--ink-soft); }
+  #toolRail { padding: 4px; } #toolRail button { padding: 6px 2px; } #toolRail button .ic .ico { width: 20px; height: 20px; }
+  .win { position: absolute; top: 60px; width: 300px; max-height: calc(100% - 72px); z-index: 1000; background: var(--panel); border-radius: 10px;
+    box-shadow: 0 4px 18px rgba(0,0,0,.25); display: none; flex-direction: column; overflow: hidden; }
+  .win.open { display: flex; } .win.tall { height: calc(100% - 72px); }
+  .winHead { background: var(--navy); color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; cursor: move; user-select: none; font-size: 13px; font-weight: 600; }
+  .winHead button { width: auto; margin: 0; padding: 0 6px; background: transparent; box-shadow: none; font-size: 15px; }
+  .winHead button:hover { background: rgba(255,255,255,.15); }
+  .winBody { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+  .winBody > .tab-pane { display: flex !important; flex-direction: column; overflow-y: auto; flex: 1 1 auto; }
+  .winBody > #mapToolbar, .winBody > #markupPanel { position: static !important; display: block !important; width: auto !important; max-height: none !important;
+    box-shadow: none; left: auto !important; top: auto !important; border-radius: 0; overflow: visible; padding: 12px 14px; }
+  .winBody > #markupPanel { padding: 0; }
+  .winBody .map-toolbar-header { display: none; }
+  .winBody > .tool-section { border-bottom: none; }
+  #cogoDist { flex: 2 1 0 !important; width: auto; } #cogoUnit { flex: 1 1 0; width: auto; }
+  #sidecar { width: var(--scw, 370px) !important; }
+  #gPane { right: calc(var(--scw, 370px) + 24px) !important; }
+  .scBtns { display: flex; gap: 2px; }
+  #scMin { width: auto; margin: 0; background: transparent; color: #fff; padding: 0 8px; font-size: 18px; box-shadow: none; }
+  #scMin:hover { background: rgba(255,255,255,.15); }
+  #scResize { position: absolute; left: 0; top: 0; bottom: 0; width: 7px; cursor: ew-resize; z-index: 5; }
+  #scResize:hover { background: rgba(18,53,91,.25); }
+  #sidecar.min { bottom: auto; }
+  #sidecar.min > :not(#scHead):not(#scResize) { display: none !important; }
+  #mapFooter { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 1000; display: flex; align-items: flex-end; gap: 18px;
+    background: transparent; pointer-events: none; white-space: nowrap; }
+  #mapFooter #coordBar { position: static; background: transparent; box-shadow: none; padding: 0 0 2px; color: #fff;
+    text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 2px #000; font-weight: 600; }
+  #scaleHost .esri-scale-bar__label { color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 2px #000; font-weight: 600; }
+  #scaleHost .esri-scale-bar__line { border-color: #fff; box-shadow: 0 0 2px #000; }
+  #scaleHost .esri-scale-bar__line--top::after, #scaleHost .esri-scale-bar__line--bottom::after { border-color: #fff; }
+  #mapFooter select { pointer-events: auto; background: rgba(0,0,0,.35); color: #fff; border: 1px solid rgba(255,255,255,.5); border-radius: 4px;
+    font-size: 11px; padding: 1px 2px; width: auto; margin: 0 0 2px; }
+  #mapFooter select option { color: #000; }
+  #mapFooter { flex-direction: column !important; align-items: stretch !important; gap: 4px !important; background: #fff !important; border-radius: 8px;
+    padding: 6px 10px; box-shadow: 0 2px 10px rgba(0,0,0,.25); pointer-events: auto; }
+  #mapFooter .ftRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  #mapFooter #coordBar { color: var(--ink) !important; text-shadow: none !important; padding: 0; font-weight: 600; }
+  #scaleHost .esri-scale-bar__label { color: var(--ink) !important; text-shadow: none !important; }
+  #scaleHost .esri-scale-bar__line { border-color: var(--ink) !important; box-shadow: none !important; }
+  #scaleHost .esri-scale-bar__line--top::after, #scaleHost .esri-scale-bar__line--bottom::after { border-color: var(--ink) !important; }
+  #mapFooter select { background: #fff !important; color: var(--ink) !important; border: 1px solid var(--line) !important; }
+  #scAbutRow { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--line); font-size: 12px; }
+  #scAbutRow label { margin: 0; white-space: nowrap; } #scAbutRow input { width: 80px; margin: 0; } #scAbutRow select { flex: 1; margin: 0; width: auto; }
+  #bottomDock { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 1000; display: flex; align-items: flex-end; gap: 10px; }
+  #bottomDock #mapFooter { position: static !important; transform: none !important; }
+  #mapStrip { position: relative; display: flex; flex-direction: column; gap: 4px; background: #fff; border-radius: 8px; padding: 6px; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+  #mapStrip > button { margin: 0; width: auto; padding: 5px 10px; font-size: 12px; white-space: nowrap; }
+  .dockPanel { position: absolute; bottom: calc(100% + 8px); right: 0; width: 300px; max-height: 50vh; overflow: auto; background: #fff; border-radius: 10px;
+    box-shadow: 0 4px 18px rgba(0,0,0,.3); padding: 10px; margin: 0 !important; }
+  #bmGallery { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .bmTile { background: #fff !important; color: var(--ink) !important; border: 2px solid var(--line); padding: 0 !important; margin: 0 !important; overflow: hidden; text-align: center; border-radius: 8px; }
+  .bmTile img { display: block; width: 100%; height: 80px; object-fit: cover; background: #dde3ea; }
+  .bmTile span { display: block; font-size: 11px; font-weight: 600; padding: 4px 2px; }
+  .bmTile.active { border-color: var(--navy); box-shadow: 0 0 0 2px var(--navy); }
+
+  /* ===== Atlas palette: deep navy, mid blue, green accent ===== */
+  #scHead { background: #fff !important; color: var(--ink) !important; border-bottom: 1px solid var(--line); }
+  #scTitle { font-size: 17px; color: var(--ink); } #scSub { color: var(--ink-soft) !important; }
+  #scClose, #scMin { color: var(--ink-soft) !important; } #scClose:hover, #scMin:hover { background: #eef1f5 !important; }
+  #scStats { display: none !important; }
+  #scActions { flex-wrap: wrap; justify-content: center; border-bottom: none; padding-bottom: 4px; }
+  #scActions button { flex: 0 0 auto; padding: 7px 12px; border-radius: 8px; font-size: 12.5px; color: var(--ink); border-color: var(--line); }
+  #scActions button:first-child { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .details-tab-bar { border-bottom: 1px solid var(--line); margin: 0 -12px 10px; flex-wrap: nowrap !important; }
+  .details-tab-bar button { background: transparent !important; color: var(--ink) !important; text-transform: uppercase; letter-spacing: .4px; font-weight: 700 !important;
+    font-size: 12px !important; border-radius: 0 !important; box-shadow: none !important; border-bottom: 3px solid transparent !important; padding: 11px 4px !important; }
+  .details-tab-bar button.active { border-bottom-color: var(--navy) !important; color: var(--navy) !important; }
+  .pBanner { background: var(--navy); color: #fff; text-align: center; padding: 18px 14px 14px; border-radius: 6px 6px 0 0; }
+  .pbk { font-size: 11px; letter-spacing: 3px; color: #b9cde4; } .pbAddr { font-size: 22px; font-weight: 700; margin: 6px 0 2px; }
+  .pbTown { font-size: 13px; letter-spacing: 2px; color: #dbe6f3; margin-bottom: 10px; }
+  .pbPill { background: var(--blue); border-radius: 20px; padding: 6px 10px; font-weight: 700; font-size: 13px; }
+  .pStats { display: flex; background: var(--blue); color: #fff; text-align: center; border-top: 4px solid var(--green); border-radius: 0 0 6px 6px; margin-bottom: 14px; }
+  .pStats div { flex: 1; padding: 12px 4px; min-width: 0; } .pStats b { display: block; font-size: 18px; overflow-wrap: anywhere; } .pStats span { font-size: 10px; letter-spacing: .8px; color: #cfe3f5; }
+  .dcard { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 12px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .dcardHead { background: var(--navy); color: #fff; font-weight: 700; font-size: 15px; padding: 10px 14px; border-bottom: 3px solid var(--green); }
+  .dcardBody { padding: 4px 14px 8px; }
+  .details-pane .dcardBody td.label { text-transform: none; letter-spacing: 0; font-size: 13px; color: #5c6675; }
+  .details-pane .dcardBody td:not(.label) { text-align: right; font-weight: 700; font-size: 13px; overflow-wrap: anywhere; }
+  .pill { display:inline-block; border-radius:12px; padding:2px 10px; font-size:12px; font-weight:700; }
+  .pill.ok { background:#e3f2da; color:#2f6b1a; } .pill.warn { background:#fff1d6; color:#8a5a00; } .pill.bad { background:#fde1e1; color:#a31d1d; }
+  .lnkRow { display:flex; flex-wrap:wrap; gap:8px; margin:2px 0 12px; }
+  .lnkBtn { background:var(--blue); color:#fff !important; text-decoration:none; border-radius:6px; padding:8px 12px; font-weight:700; font-size:13px; }
+  .lnkBtn:hover { background:var(--navy); }
+  .seg { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; } .seg button { background:#fff; color:var(--navy); border:1px solid var(--line); border-radius:6px; padding:5px 10px; font-size:11px; font-weight:700; margin:0; }
+  .seg button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .areaVal { display:flex; justify-content:space-between; align-items:center; background:#f6f8fb; border-radius:8px; padding:10px 12px; font:600 16px monospace; margin-top:6px; } .areaVal button { margin:0; }
+  .pStatsL { display:flex; gap:8px; margin:8px 0; } .pStatsL div { flex:1; background:#f6f8fb; border-radius:8px; text-align:center; padding:8px 2px; } .pStatsL span { display:block; font-size:10.5px; color:#5c6675; } .pStatsL b { font-size:15px; }
+  .elevRamp { height:10px; border-radius:5px; margin-top:8px; background:linear-gradient(90deg,rgb(59,130,246),rgb(34,197,94),rgb(234,179,8),rgb(249,115,22)); }
+  .elevLbl { display:flex; justify-content:space-between; font-size:11px; color:#5c6675; margin-bottom:6px; }
+  #detailsPaneInfo .seg { gap:4px; margin:6px 0; } #detailsPaneInfo .seg button { width:auto; flex:none; padding:3px 9px; font-size:11px; }
+  #detailsPaneInfo .areaVal { padding:6px 10px; font-size:15px; white-space:nowrap; } #detailsPaneInfo .areaVal button { width:auto; padding:2px 8px; font-size:14px; }
+  .details-pane .dcardBody tr.totRow td, .details-pane .dcardBody tr.totRow td.label { color:var(--blue); font-weight:800; } .details-pane .dcardBody tr.totRow td.label { padding-left:22px; }
   img.splash-logo { display: block; width: 210px; max-width: 70%; height: auto; margin: 0 auto 18px; border-radius: 0; background: none; }
   img.mini-logo { width: 26px; height: auto; border-radius: 0; background: none; }
-  #leftPanel, #rightPanel { border-top: 4px solid var(--green); }
-  .panel-header-text h1, .splash-card h1 { color: var(--navy); }
+  #appHeader img.mini-logo { background: #fff; padding: 3px 4px; border-radius: 5px; box-sizing: content-box; }
   .splash-card { border-top: 5px solid var(--green); }
+  #nsModal { position: fixed; inset: 0; z-index: 6500; background: rgba(10,42,102,.55); display: none; align-items: center; justify-content: center; }
+  #nsModal.open { display: flex; }
+  .nsCard { background: #fff; border-radius: 14px; width: min(1000px, 94vw); height: min(86vh, 720px); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+  .nsHead { background: var(--navy); color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
+  .nsHead b { display: block; font-size: 18px; } .nsHead span { font-size: 13px; color: #b9cde4; }
+  #nsClose { width: auto; margin: 0; background: transparent; box-shadow: none; font-size: 18px; padding: 4px 8px; }
+  #nsTabs { display: flex; gap: 4px; padding: 8px 10px; overflow-x: auto; border-bottom: 1px solid var(--line); flex: none; }
+  #nsTabs button { width: auto; flex: none; margin: 0; background: #fff; color: var(--cc, var(--navy)); border: 1px solid transparent; border-radius: 8px; padding: 7px 12px; font-weight: 700; font-size: 13px; box-shadow: none; }
+  #nsTabs button.on { background: var(--cc); color: #fff; }
+  #nsTabs button i { font-style: normal; background: rgba(255,255,255,.25); border-radius: 10px; padding: 0 7px; margin-left: 6px; }
+  .nsBody { flex: 1; min-height: 0; display: grid; grid-template-columns: 42% 58%; }
+  #nsList { overflow-y: auto; border-right: 1px solid var(--line); } #nsMap { min-height: 240px; }
+  .nsNote { font-size: 12px; font-style: italic; color: var(--ink-soft); padding: 8px 12px; }
+  .nsItem { display: flex; gap: 10px; padding: 12px; border-top: 1px solid var(--line); }
+  .nsNum { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--cc); color: #fff; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+  .nsItem b { font-size: 15px; } .nsItem small { display: block; color: var(--ink-soft); margin: 3px 0 6px; } .nsItem em { margin-left: auto; font-style: normal; font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
+  .nsItem a { display: inline-block; background: var(--navy); color: #fff; text-decoration: none; border-radius: 6px; padding: 6px 12px; font-size: 12.5px; font-weight: 700; }
+  .nsFoot { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-soft); padding: 6px 12px; border-top: 1px solid var(--line); flex: none; }
+  @media (max-width: 700px) { .nsBody { grid-template-columns: 1fr; grid-template-rows: 45% 55%; } #nsList { border-right: none; border-bottom: 1px solid var(--line); } }
+  .winHead { border-bottom: 3px solid var(--green); }
 
-  /* ---- Mobile layout: panels become bottom sheets opened from a bottom nav bar ---- */
-  #mobileNav, .m-sheet-close { display: none; }
-  @media (max-width: 700px) {
-    #mapCell { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
-    #leftPanel, #rightPanel, #mapToolbar {
-      display: none;
-      position: fixed !important;
-      left: 0 !important; right: 0 !important; top: auto !important;
-      bottom: calc(60px + env(safe-area-inset-bottom, 0px)) !important;
-      width: auto !important;
-      max-height: 65vh; max-height: 65dvh;
-      border-radius: 14px 14px 0 0;
-      box-shadow: 0 -6px 24px rgba(0,0,0,0.25);
-      z-index: 1100;
-    }
-    #leftPanel.m-open, #rightPanel.m-open { display: flex; }
-    #mapToolbar.m-open { display: block; overflow-y: auto; padding: 14px 16px 16px; border-top: 4px solid var(--green); }
-    .panel-toggle-btn { display: none !important; }
-    .m-sheet-close {
-      display: block; position: absolute; top: 10px; right: 12px; z-index: 2;
-      width: auto; min-height: 0; margin: 0; padding: 5px 11px;
-      background: #fff; color: var(--ink-soft); border: 1px solid var(--line); font-size: 14px;
-    }
-    .m-sheet-close:hover { background: var(--accent-soft); }
-    .panel-header-bar { padding: 14px 60px 10px 16px; }
-    .panel-header-text p { display: none; }
-    #mapToolbar .map-toolbar-header { padding-right: 52px; min-height: 30px; }
-    .tool-section { padding: 12px 16px; }
-    input[type="text"], input[type="number"], select { font-size: 16px; }
-    button { min-height: 40px; }
-    .tab-bar button { min-height: 44px; }
-    #mobileNav {
-      display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1200;
-      height: calc(60px + env(safe-area-inset-bottom, 0px));
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-      background: var(--navy); border-top: 3px solid var(--green);
-    }
-    #mobileNav button {
-      flex: 1; margin: 0; border-radius: 0; min-height: 0; background: transparent; color: #fff;
-      font-size: 12px; font-weight: 600; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 3px;
-    }
-    #mobileNav button.active { background: var(--accent); }
-    #mobileNav svg { width: 20px; height: 20px; }
-    .splash-card { padding: 22px 18px; }
-    .splash-disclaimer { max-height: 45vh; max-height: 45dvh; }
-  }
+  #exportModal { position: fixed; inset: 0; z-index: 6000; background: rgba(10,42,102,.55); display: none; align-items: center; justify-content: center; }
+  #exportModal.open { display: flex; }
+  .xmCard { background: #fff; border-radius: 12px; width: min(900px, 92vw); max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+  .xmHead { background: var(--navy); color: #fff; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--green); }
+  .xmHead button { width: auto; margin: 0; background: transparent; box-shadow: none; padding: 0 6px; }
+  .xmBody { flex: 1; min-height: 0; overflow: auto; background: #e6eaf0; padding: 14px; text-align: center; }
+  .xmBody img { max-width: 100%; max-height: 62vh; box-shadow: 0 2px 12px rgba(0,0,0,.3); background: #fff; }
+  .xmBar { display: flex; gap: 8px; padding: 10px 14px 4px; } .xmBar button { margin: 0; flex: 1; }
+  #xmStatus { padding: 0 14px 10px; min-height: 16px; }
+  @media print { #exportModal { display: none !important; } #printSheet.fullpage .print-header, #printSheet.fullpage .print-details, #printSheet.fullpage .print-footer, #printSheet.fullpage .north-arrow { display: none; }
+    #printSheet.fullpage { width: auto !important; padding: 0 !important; margin: 0 !important; } #printSheet.fullpage img { border: none; } }
+  .exOpts summary { cursor: pointer; font-size: 12.5px; color: var(--navy); font-weight: 700; margin: 6px 0; }
+  .tgl { display: flex !important; align-items: center; gap: 8px; margin: 6px 0; font-size: 12.5px; color: var(--ink); }
+  .tgl input { width: auto; margin: 0; }
+  #scaleCustomRow { align-items: center; flex-wrap: nowrap; gap: 6px; }
+  #scaleCustomRow .scaleEq { flex: 0 0 auto; font-size: 13px; margin-bottom: 8px; }
+  #scaleCustomRow input { flex: 1 1 auto !important; width: auto; min-width: 0; }
+  #scaleCustomRow select { flex: 0 0 72px !important; width: 72px !important; margin-bottom: 8px; }
+  #printTitleHint { font-size: 11.5px; color: var(--ink-soft); margin: -2px 0 8px; line-height: 1.3; }
 </style>
 </head>
 <body>
@@ -654,6 +834,86 @@
 </script>
 
 <div id="appRoot">
+  <div id="appHeader">
+    <div class="brand"><img class="mini-logo" src="secog-mark.svg" alt="SECOG"> SECOG Parcel Viewer <span style="font-weight:400;font-size:11px;color:#b9cde4;margin-left:6px;">parcels.secogct.gov</span></div>
+    <div class="viewSwitch"><button id="viewMapBtn" class="active">Map</button><button id="viewTableBtn">Table</button></div>
+    <div id="askWrap"><input id="askInput" type="text" placeholder='Ask: "vacant land over 10 acres in Montville"' autocomplete="off" /><button id="askBtn" class="hdrBtn">Ask</button><div id="askStatus"></div></div>
+    <div class="spacer"></div>
+    <button id="shareBtn" class="hdrBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg> Share link</button>
+  </div>
+  <div id="toolRail">
+    <button data-tool="search"><span class="ic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg></span>Search</button>
+    <button data-tool="results"><span class="ic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 11h6M9 15h6M9 8h6"/></svg></span>Results</button>
+    <button data-tool="filters"><span class="ic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h2M10 6h10M4 12h10M18 12h2M4 18h4M12 18h8"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg></span>Filters</button>
+    <button data-tool="layers"><span class="ic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L3 8l9 5 9-5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg></span>Layers</button>
+    <button data-tool="display"><span class="ic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></span>Basemap</button>
+    <button data-tool="measure"><span class="ic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="8" width="20" height="8" rx="1"/><path d="M6 8v4M10 8v3M14 8v4M18 8v3"/></svg></span>Measure</button>
+    <button data-tool="markup"><span class="ic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg></span>Markup</button>
+    <button data-tool="print"><span class="ic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="1"/><rect x="7" y="14" width="10" height="7"/></svg></span>Print</button>
+    <button data-tool="adddata"><span class="ic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>Add data</button>
+  </div>
+  <div id="markupPanel" class="floatTool">
+    <div class="tool-section">
+      <h2>Markup</h2>
+      <p class="hint">Draw on the map. Markups are included in the share link.</p>
+      <div class="mk-grid">
+        <button class="secondary mk" data-mk="point">Point</button><button class="secondary mk" data-mk="polyline">Line</button>
+        <button class="secondary mk" data-mk="polygon">Area</button><button class="secondary mk" data-mk="arrow">Arrow</button>
+        <button class="secondary mk" data-mk="text">Text</button><input id="mkColor" type="color" value="#e03131" title="Color" />
+      </div>
+      <label for="mkText">Text label (for Text tool)</label>
+      <input id="mkText" type="text" placeholder="Label to place" />
+      <button id="mkPdf" class="secondary">Export markup…</button>
+      <button id="mkDone" class="secondary">Done drawing</button>
+      <button id="mkUndo" class="secondary">Undo last</button>
+      <button id="mkClear" class="secondary">Clear all</button>
+      <div class="status" id="mkStatus"></div>
+    </div>
+  </div>
+  <div id="nsModal"><div class="nsCard">
+    <div class="nsHead"><div><b id="nsTitle"></b><span>Nearby Services</span></div><button id="nsClose" title="Close">✕</button></div>
+    <div id="nsTabs"></div>
+    <div class="nsBody"><div id="nsList"></div><div id="nsMap"></div></div>
+    <div class="nsFoot"><span>Place data: <b>Google Maps</b></span><span>Live results, not stored</span></div>
+  </div></div>
+  <div id="gPane">
+    <div id="gHead">
+      <b>Google</b>
+      <div id="gTabs"><button data-g="street" class="active">Street View</button><button data-g="map">Map</button><button data-g="sat">Satellite / 3D</button></div>
+      <a id="gExternal" target="_blank" rel="noopener">Open ↗</a>
+      <button id="gClose" title="Close">✕</button>
+    </div>
+    <div id="gLayers">
+      <label><input type="checkbox" id="gTraffic"> Traffic</label>
+      <label><input type="checkbox" id="gTransit"> Transit</label>
+      <label><input type="checkbox" id="gBike"> Bicycling</label>
+      <label><input type="checkbox" id="gTilt" checked> 45° view</label>
+    </div>
+    <div id="gView"></div>
+    <div id="gMsg"></div>
+  </div>
+  <div id="sidecar">
+    <div id="scHead"><div><div id="scTitle"></div><div id="scSub"></div></div><div class="scBtns"><button id="scMin" title="Minimize">–</button><button id="scClose" title="Close">✕</button></div></div>
+    <div id="scResize" title="Drag to resize"></div>
+    <div id="scActions">
+      <button id="scInfo" class="secondary"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg> Info</button>
+      <button id="scNearby" class="secondary"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l5-5"/></svg> Nearby</button>
+      <button id="scZoom" class="secondary"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg> Zoom</button>
+      <button id="scBuffer" class="secondary"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/><circle cx="12" cy="12" r="3"/></svg> Buffer</button>
+      <button id="scAbut" class="secondary"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg> Abutters</button>
+      <button id="scGoogle" class="secondary"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg> Google</button>
+      <button id="scCsv" class="secondary"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg> Export</button>
+    </div>
+    <div id="scAbutRow"><label for="scDist">Abutters within</label>
+      <input id="scDist" type="number" min="0" value="200" autocomplete="off" />
+      <select id="scUnit"><option value="feet">Feet</option><option value="meters">Meters</option></select></div>
+    <div id="scStats"></div>
+    <div id="scBody"></div>
+  </div>
+  <div id="tableView">
+    <div id="tableBar"><b id="tableCount"></b><button id="tablePrev" class="secondary">◀</button><span id="tablePage"></span><button id="tableNext" class="secondary">▶</button><button id="tableCsv" class="secondary">Export CSV</button></div>
+    <div id="tableWrap"></div>
+  </div>
 
   <!-- LEFT PANEL: Filters / Results / Layers tabs -->
   <div id="leftPanel">
@@ -720,6 +980,7 @@
             <option value="location">Location</option>
           </select>
           <div id="resultsList"></div>
+          <button id="clearResultsBtn" class="secondary">Clear results</button>
           <button id="resultsExportCsvBtn" class="secondary" disabled>Export to CSV</button>
           <button id="resultsExportMailingBtn" class="secondary" disabled>Export to mailing list</button>
         </div>
@@ -732,14 +993,20 @@
 
           <div id="parcelDetailsContent">
             <div class="tab-bar details-tab-bar">
-              <button id="tabBtnPropLinks" class="active">Property Links</button>
-              <button id="tabBtnIdsUses">IDs &amp; Uses</button>
-              <button id="tabBtnValuations">Valuations</button>
+              <button id="tabBtnPropLinks" class="active">Property</button>
+              <button id="tabBtnInfo" style="display:none">Info</button>
+              <button id="tabBtnIdsUses" style="display:none">IDs &amp; Uses</button>
+              <button id="tabBtnValuations">Values</button>
+              <button id="tabBtnStorm">Stormwater</button>
+              <button id="tabBtnPlan">Planning</button>
             </div>
             <div class="details-pane-content">
               <div id="detailsPanePropLinks" class="details-pane active"></div>
+              <div id="detailsPaneInfo" class="details-pane"></div>
               <div id="detailsPaneIdsUses" class="details-pane"></div>
               <div id="detailsPaneValuations" class="details-pane"></div>
+              <div id="detailsPaneStorm" class="details-pane"></div>
+              <div id="detailsPanePlan" class="details-pane"></div>
             </div>
           </div>
         </div>
@@ -766,6 +1033,20 @@
   <!-- MAP -->
   <div id="mapCell">
     <div id="viewDiv"></div>
+    <div id="hoverTip"></div>
+    <div id="bottomDock">
+    <div id="mapFooter">
+      <div class="ftRow"><div id="scaleHost"></div><select id="scaleUnit" title="Scale bar units"><option value="imperial">US ft/mi</option><option value="metric">Metric</option><option value="dual">Both</option></select></div>
+      <div class="ftRow"><div id="coordBar">—</div><select id="coordFmt" title="Coordinate format"><option value="DD">DD</option><option value="DM">DM</option><option value="DMS">DMS</option><option value="XY">XY (CT SP ft)</option></select></div>
+    </div>
+    <div id="mapStrip">
+      <button id="legendToggleBtn" class="secondary"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg> Legend</button>
+      <button id="bookmarksToggleBtn" class="secondary"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg> Bookmarks</button>
+      <div id="legendPanel" class="mini-toggle-panel dockPanel"><div id="legendContainer"></div></div>
+      <div id="bookmarksPanel" class="mini-toggle-panel dockPanel"><div id="bookmarksContainer"></div></div>
+    </div>
+    </div>
+    <div id="printFrame"><span>Print area — pan/zoom the map to fit</span></div>
 
     <div id="mapToolbar">
       <div class="map-toolbar-header">
@@ -798,8 +1079,17 @@
       <select id="bufferUnit">
         <option value="feet">Feet</option>
         <option value="meters">Meters</option>
+        <option value="miles">Miles</option>
       </select>
       <button id="findAbuttersBtn" class="secondary">Find abutters</button>
+
+      <hr />
+      <h3>Nearby / buffer</h3>
+      <div class="hint">Distance and units above. <b>Buffer only</b> draws the buffer without selecting any parcels. <b>Parcels near point</b> lists parcels within the distance of a clicked point.</div>
+      <div class="btn-row">
+        <button id="nearSelBtn" class="secondary">Buffer only</button>
+        <button id="nearPtBtn" class="secondary toggle">Parcels near point…</button>
+      </div>
       </div>
     </div>
   </div>
@@ -822,37 +1112,60 @@
     <div id="tabPaneDisplay" class="tab-pane active">
       <div class="tool-section">
         <h2>Basemap</h2>
-        <select id="basemapSelect">
+        <select id="basemapSelect" style="display:none">
           <option value="hybrid">Satellite + labels</option>
           <option value="topo-vector">Topographic</option>
           <option value="satellite">Satellite (imagery)</option>
           <option value="streets-navigation-vector" selected>Streets (navigation)</option>
         </select>
-      </div>
-      <div class="tool-section">
-        <button id="legendToggleBtn" class="secondary">Legend</button>
-        <div id="legendPanel" class="mini-toggle-panel">
-          <div id="legendContainer"></div>
-        </div>
-        <button id="bookmarksToggleBtn" class="secondary">Bookmarks</button>
-        <div id="bookmarksPanel" class="mini-toggle-panel">
-          <div id="bookmarksContainer"></div>
+        <div id="bmGallery">
+          <button class="bmTile" data-bm="hybrid"><img alt="" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/11/767/614" onerror="this.style.visibility='hidden'" /><span>Satellite + labels</span></button>
+          <button class="bmTile" data-bm="topo-vector"><img alt="" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/10/383/307" onerror="this.style.visibility='hidden'" /><span>Topographic</span></button>
+          <button class="bmTile" data-bm="satellite"><img alt="" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/10/383/307" onerror="this.style.visibility='hidden'" /><span>Satellite (imagery)</span></button>
+          <button class="bmTile" data-bm="streets-navigation-vector"><img alt="" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/10/383/307" onerror="this.style.visibility='hidden'" /><span>Streets (navigation)</span></button>
         </div>
       </div>
     </div>
 
     <div id="tabPaneTools" class="tab-pane">
-      <div class="tool-section">
+      <div class="tool-section" id="secMeasure">
         <h2>Measure</h2>
         <button id="measureDistanceBtn" class="secondary">Measure distance</button>
         <button id="measureAreaBtn" class="secondary">Measure area</button>
         <button id="clearMeasureBtn" class="secondary">Clear measurements</button>
+        <h2 style="margin-top:16px;">COGO (bearing &amp; distance)</h2>
+        <button id="cogoStartBtn" class="secondary">1. Pick start point on map</button>
+        <label for="cogoBearing">Bearing (N 45-30-00 E, S 12 W, or azimuth 135.5)</label>
+        <input id="cogoBearing" type="text" placeholder="N 45-30-00 E" autocomplete="off" />
+        <div class="btn-row"><input id="cogoDist" type="number" step="any" placeholder="Distance" autocomplete="off" />
+          <select id="cogoUnit"><option value="ft">ft</option><option value="m">m</option></select></div>
+        <button id="cogoAddBtn">2. Add course</button>
+        <div class="btn-row"><button id="cogoCloseBtn" class="secondary">Close figure</button><button id="cogoUndoBtn" class="secondary">Undo</button><button id="cogoClearBtn" class="secondary">Clear</button></div>
+        <div id="cogoOut" class="status"></div>
       </div>
-      <div class="tool-section">
+      <div class="tool-section" id="secPrint">
         <h2>Print / export</h2>
+        <label for="printTemplate">Export template</label>
+        <select id="printTemplate"><option value="8.5,11,landscape,legend">Letter Landscape · with legend</option><option value="8.5,11,landscape,nolegend">Letter Landscape · no legend</option><option value="8.5,11,portrait,legend">Letter Portrait · with legend</option><option value="8.5,11,portrait,nolegend">Letter Portrait · no legend</option><option value="8.5,14,landscape,legend">Legal Landscape · with legend</option><option value="8.5,14,landscape,nolegend">Legal Landscape · no legend</option><option value="8.5,14,portrait,legend">Legal Portrait · with legend</option><option value="8.5,14,portrait,nolegend">Legal Portrait · no legend</option><option value="11,17,landscape,legend">Tabloid Landscape · with legend</option><option value="11,17,landscape,nolegend">Tabloid Landscape · no legend</option><option value="11,17,portrait,legend">Tabloid Portrait · with legend</option><option value="11,17,portrait,nolegend">Tabloid Portrait · no legend</option></select>
         <label for="printTitle">Map title</label>
-        <input id="printTitle" type="text" value="Parcel Map" />
-        <button id="printBtn">Generate print view</button>
+        <input id="printTitle" type="text" placeholder="Enter map title…" />
+        <div id="printTitleHint" class="hint"></div>
+        <details open class="exOpts"><summary>Options</summary>
+          <div class="btn-row">
+            <div style="flex:1"><label for="printFormat">Format</label><select id="printFormat"><option value="pdf">PDF</option><option value="png">PNG</option><option value="jpg">JPG</option></select></div>
+            <div style="flex:1"><label for="printScaleMode">Scale</label><select id="printScaleMode"><option value="auto">Auto</option><option value="custom">Custom</option></select></div>
+          </div>
+          <div id="scaleCustomRow" class="btn-row" style="display:none">
+            <span class="scaleEq">1" =</span><input id="printScaleVal" type="number" min="1" step="any" value="250" />
+            <select id="printScaleUnit"><option value="ft">ft</option><option value="m">m</option><option value="mi">mi</option></select>
+          </div>
+          <label class="tgl"><input type="checkbox" id="printShowScale" checked> Show scale on map</label>
+          <label class="tgl"><input type="checkbox" id="printVisibleOnly" checked> Only visible legend items <small>(legend templates)</small></label>
+          <label class="tgl"><input type="checkbox" id="printMarkupLegend" checked> Show markup in legend</label>
+          <label class="tgl"><input type="checkbox" id="printNorth" checked> North arrow</label>
+        </details>
+        <button id="printFrameBtn" class="secondary">Show print frame</button>
+        <div class="btn-row"><button id="printPreviewBtn" class="secondary"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> Preview</button><button id="printExportBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg> Export</button></div>
         <div class="status" id="printStatus"></div>
       </div>
     </div>
@@ -876,6 +1189,13 @@
     </div>
   </div>
 </div>
+
+<div id="exportModal"><div class="xmCard">
+  <div class="xmHead"><b>Export preview</b><button id="xmClose" title="Close">✕</button></div>
+  <div class="xmBody"><img id="xmImg" alt="Export preview" /></div>
+  <div class="xmBar"><button id="xmPng" class="secondary">Download PNG</button><button id="xmJpg" class="secondary">Download JPG</button><button id="xmPdf" class="secondary">Download PDF</button><button id="xmPrint">Print</button></div>
+  <div id="xmStatus" class="status"></div>
+</div></div>
 
 <!-- Print template: populated and printed on demand -->
 <div id="printSheet">
@@ -909,6 +1229,7 @@ require([
   "esri/layers/GraphicsLayer",
   "esri/layers/MapImageLayer",
   "esri/layers/TileLayer",
+  "esri/layers/ImageryLayer",
   "esri/geometry/geometryEngine",
   "esri/widgets/DistanceMeasurement2D",
   "esri/widgets/AreaMeasurement2D",
@@ -917,10 +1238,11 @@ require([
   "esri/widgets/ScaleBar",
   "esri/widgets/Sketch/SketchViewModel",
   "esri/core/reactiveUtils",
-  "esri/Graphic"
+  "esri/Graphic",
+  "esri/geometry/support/jsonUtils"
 ], function (
-  esriConfig, Map, MapView, FeatureLayer, GraphicsLayer, MapImageLayer, TileLayer, geometryEngine,
-  DistanceMeasurement2D, AreaMeasurement2D, Legend, Bookmarks, ScaleBar, SketchViewModel, reactiveUtils, Graphic
+  esriConfig, Map, MapView, FeatureLayer, GraphicsLayer, MapImageLayer, TileLayer, ImageryLayer, geometryEngine,
+  DistanceMeasurement2D, AreaMeasurement2D, Legend, Bookmarks, ScaleBar, SketchViewModel, reactiveUtils, Graphic, geometryJsonUtils
 ) {
 
   // The parameter above named "Map" is the esri/Map module, which shadows the native
@@ -930,6 +1252,9 @@ require([
 
   // ================= CONFIG — your actual SECOG service =================
   const SERVICE_URL = "https://services6.arcgis.com/c8bwOPjaFB6olbad/arcgis/rest/services/Tax_Parcels_SECOG_WFL1/FeatureServer";
+
+  // Google Maps JavaScript API key (restrict it to your site's URL in Google Cloud). Leave "" to just open Google Maps in a new tab.
+  const GOOGLE_MAPS_API_KEY = "AIzaSyAjA4uh0NITfMDoY1Tc6xeHSEMqKZpUeM4";
 
   const PARCEL_LAYER_URL = SERVICE_URL + "/1"; // SECOG Current Assessed Parcels
   const CAMA_TABLE_URL   = SERVICE_URL + "/4"; // SECOG CAMA current (related table, no geometry)
@@ -1002,6 +1327,11 @@ require([
       type: "feature", defaultVisible: false, defaultOpacity: 0.75
     }
   ];
+  const TOWNS_LAYER_CONFIG = {
+    key: "towns", title: "Town Boundaries",
+    url: "https://services1.arcgis.com/FCaUeJ5SOVtImake/ArcGIS/rest/services/CT_Municipalities/FeatureServer/0",
+    type: "feature", defaultVisible: true, defaultOpacity: 1
+  };
   const FEMA_LAYER_CONFIG = [
     {
       key: "nfhl", title: "NFHL (Flood Hazard)",
@@ -1096,15 +1426,17 @@ require([
   // ---- Basemap switcher ----
   document.getElementById("basemapSelect").addEventListener("change", function () {
     map.basemap = this.value;
+    document.querySelectorAll(".bmTile").forEach(function (t) { t.classList.toggle("active", t.dataset.bm === this.value); }, this);
   });
+  document.querySelectorAll(".bmTile").forEach(function (t) {
+    t.addEventListener("click", function () {
+      const sel = document.getElementById("basemapSelect"); sel.value = t.dataset.bm; sel.dispatchEvent(new Event("change"));
+    });
+  });
+  document.getElementById("basemapSelect").dispatchEvent(new Event("change")); // mark the default tile
 
   // ---- Dynamic scale bar, centered at the bottom of the map ----
-  const scaleBar = new ScaleBar({ view: view, unit: "dual" });
-  view.ui.add(scaleBar, { position: "manual" });
-  scaleBar.container.style.position = "absolute";
-  scaleBar.container.style.bottom = "10px";
-  scaleBar.container.style.left = "50%";
-  scaleBar.container.style.transform = "translateX(-50%)";
+  const scaleBar = new ScaleBar({ view: view, unit: "imperial", container: "scaleHost" }); // lives in #mapFooter with the coordinates
 
   // ---- Legend and Bookmarks: compact, toggled from the right panel ----
   const legend = new Legend({ view: view, container: "legendContainer" });
@@ -1115,11 +1447,12 @@ require([
     bookmarks: []
   });
 
-  document.getElementById("legendToggleBtn").addEventListener("click", function () {
-    document.getElementById("legendPanel").classList.toggle("open");
-  });
-  document.getElementById("bookmarksToggleBtn").addEventListener("click", function () {
-    document.getElementById("bookmarksPanel").classList.toggle("open");
+  // dock buttons: one popup open at a time
+  [["legendToggleBtn", "legendPanel", "bookmarksPanel"], ["bookmarksToggleBtn", "bookmarksPanel", "legendPanel"]].forEach(function (x) {
+    document.getElementById(x[0]).addEventListener("click", function () {
+      document.getElementById(x[2]).classList.remove("open");
+      document.getElementById(x[1]).classList.toggle("open");
+    });
   });
 
   // ---- Panel tabs (shared helper for left and right panels) ----
@@ -1142,7 +1475,7 @@ require([
     ["tabPaneDisplay", "tabPaneTools", "tabPaneAddData"]
   );
   function switchLeftTab(tab) {
-    setLeftPanelCollapsed(false); // auto-expand so newly populated results are visible
+    if (typeof showTool === "function") showTool(tab);
     document.getElementById(
       tab === "filters" ? "tabBtnFilters" : tab === "results" ? "tabBtnResults" : "tabBtnLayers"
     ).click();
@@ -1161,7 +1494,6 @@ require([
     document.getElementById("leftPanel").classList.toggle("collapsed", collapsed);
     document.getElementById("leftPanelToggle").textContent = collapsed ? "▶" : "◀";
     repositionMapToolbar();
-    if (!collapsed && window.secogMobileOpen) window.secogMobileOpen("left"); // phones: show results sheet
   }
 
   function setRightPanelCollapsed(collapsed) {
@@ -1214,7 +1546,7 @@ require([
           '<button class="reorder up" title="Move up">▲</button>' +
           '<button class="reorder down" title="Move down">▼</button>' +
         '</div>' +
-        '<input type="range" min="0" max="100" value="' + Math.round(entry.layer.opacity * 100) + '" />';
+        '<input type="range" min="0" max="100" value="' + Math.round(entry.layer.opacity * 100) + '" />' + (entry.note || "");
 
       row.querySelector('input[type="checkbox"]').addEventListener("change", function (e) {
         entry.layer.visible = e.target.checked;
@@ -1240,6 +1572,30 @@ require([
     map.add(layer);
     presetLayerEntries.push({ key: cfg.key, title: cfg.title, layer: layer, group: "state" });
   });
+  (function () { // town outlines (no fill) + name labels, SECOG region only
+    const layer = new FeatureLayer({
+      url: TOWNS_LAYER_CONFIG.url, popupEnabled: false, definitionExpression: "PlanningRegion = 'Southeastern Connecticut'",
+      renderer: { type: "simple", symbol: { type: "simple-fill", color: [0, 0, 0, 0], outline: { color: "#0a2a66", width: 2 } } },
+      labelingInfo: [{
+        labelExpressionInfo: { expression: "$feature.Municipality" }, labelPlacement: "always-horizontal",
+        symbol: { type: "text", color: "#0a2a66", haloColor: [255, 255, 255, 0.95], haloSize: 2, font: { size: 12, weight: "bold", family: "Segoe UI" } }
+      }]
+    });
+    map.add(layer);
+    presetLayerEntries.push({ key: "towns", title: TOWNS_LAYER_CONFIG.title, layer: layer, group: "state" });
+  })();
+  (function () { // elevation color ramp (CT ECO 2023 DEM, feet), client-side stretch
+    const stops = [[34, 139, 34], [154, 205, 50], [255, 255, 153], [222, 184, 135], [160, 110, 70], [255, 255, 255]];
+    const ramps = [];
+    for (let i = 0; i < stops.length - 1; i++) ramps.push({ type: "algorithmic", algorithm: "hsv", fromColor: stops[i], toColor: stops[i + 1] });
+    const layer = new ImageryLayer({
+      url: "https://cteco.uconn.edu/ctraster/rest/services/elevation/Statewide2023/ImageServer", format: "lerc", visible: false, opacity: 0.6, popupEnabled: false,
+      renderer: { type: "raster-stretch", stretchType: "min-max", min: 0, max: 800, colorRamp: { type: "multipart", colorRamps: ramps } }
+    });
+    map.add(layer, 0); // under parcels so outlines stay visible
+    presetLayerEntries.push({ key: "elevation", title: "Elevation (color ramp)", layer: layer, group: "state",
+      note: '<div style="height:8px;border-radius:4px;margin:6px 0 2px;border:1px solid #aab;background:linear-gradient(90deg,rgb(34,139,34),rgb(154,205,50),rgb(255,255,153),rgb(222,184,135),rgb(160,110,70),#fff)"></div><div style="display:flex;justify-content:space-between;font-size:10.5px;color:#5c6675"><span>0 ft</span><span>400 ft</span><span>800+ ft</span></div>' });
+  })();
   FEMA_LAYER_CONFIG.forEach(function (cfg) {
     const layer = buildPresetLayer(cfg);
     map.add(layer);
@@ -1423,7 +1779,11 @@ require([
     CAMA_OWNER, CAMA_CO_OWNER, CAMA_MAIL_ADDR, CAMA_MAIL_ADDR2, CAMA_MAIL_CITY, CAMA_MAIL_STATE, CAMA_MAIL_ZIP,
     CAMA_ZONE, CAMA_STATE_USE_DESC, CAMA_NEIGHBORHOOD, CAMA_STREET_NAME, CAMA_LIVING_AREA, CAMA_BEDROOMS,
     CAMA_LAND_ACRES, CAMA_ASSESSED, CAMA_ASSESSED_LAND, CAMA_ASSESSED_BLDG, CAMA_SALE_PRICE, CAMA_SALE_DATE,
-    CAMA_SITE_LINK, CAMA_SKETCH, CAMA_BUILDING_PHOTO
+    CAMA_SITE_LINK, CAMA_SKETCH, CAMA_BUILDING_PHOTO,
+    // Values tab
+    "pre_yr_assessed_total", "appraised_total", "appraised_land", "appraised_building", "appraised_outbuilding", "assessed_outbuilding",
+    "valuation_year", "model", "occupancy", "condition", "ayb", "eyb", "effective_area", "total_rooms", "number_of_baths", "number_of_half_baths",
+    "book_page", "prior_sale_price", "prior_sale_date", "prior_book_page", "sale_grantee_name", "sale_grantor_name"
   ];
 
   function renderDetailsGroup(groupKey, parcelAttrs, camaAttrs) {
@@ -1447,7 +1807,7 @@ require([
       { label: "Sketch", url: camaAttrs[CAMA_SKETCH] },
       { label: "Building Photo", url: camaAttrs[CAMA_BUILDING_PHOTO] }
     ];
-    let html = '<div class="section-title">Property Card Links</div><table>';
+    let html = "<table>";
     items.forEach(function (item) {
       const cell = item.url
         ? '<a href="' + item.url + '" target="_blank" rel="noopener noreferrer">Open</a>'
@@ -1458,19 +1818,80 @@ require([
     return html;
   }
 
+
+  // ---- Atlas-style property pane: banner + stat strip + titled cards ----
+  const titleCase = function (s) { return String(s || "").toLowerCase().replace(/\b([a-z])/g, function (m) { return m.toUpperCase(); }).trim(); };
+  function card(title, inner) { return '<div class="dcard"><div class="dcardHead">' + title + '</div><div class="dcardBody">' + inner + "</div></div>"; }
+  function renderPropertyPane(feature, cama) {
+    const a = feature.attributes, c = cama || {};
+    const stat = function (v, l) { return "<div><b>" + v + "</b><span>" + l + "</span></div>"; };
+    return '<div class="pBanner"><div class="pbk">PROPERTY INFORMATION</div><div class="pbAddr">' + txt(titleCase(a[FIELD_LOC])) + '</div>' +
+      '<div class="pbTown">' + txt(String(a[FIELD_TOWN] || "").toUpperCase()) + ', CT</div><div class="pbPill">Parcel ' + txt(a[FIELD_PID] || "—") + "</div></div>" +
+      '<div class="pStats">' + stat(c[CAMA_ASSESSED] ? money(c[CAMA_ASSESSED]) : "—", "ASSESSED TOTAL") +
+      stat(a[FIELD_ACRES] != null ? Number(a[FIELD_ACRES]).toFixed(2) : "—", "GIS ACRES") +
+      stat(txt(textOrDash(c[CAMA_STATE_USE_DESC])), "LAND USE") + "</div>" +
+      card("Owner", renderDetailsGroup("links", a, c)) +
+      card("Property Links", renderPropertyCardLinks(c)) +
+      card("IDs &amp; Uses", renderDetailsGroup("idsUses", a, c));
+  }
+
+
+  // ---- Values tab: Assessment & Sales summary, then Assessment / Appraisal / Building / Sales cards ----
+  function renderValuesPane(feature, c) {
+    c = c || {};
+    const a = feature.attributes;
+    const num = function (v) { const n = Number(v); return isNaN(n) ? 0 : n; };
+    const m0 = function (v) { return num(v) ? money(num(v)) : "—"; };
+    const d0 = function (v) { return v ? txt(String(v).split(" ")[0]) : "—"; };   // "5/29/1971 12:00:00 AM" -> "5/29/1971"
+    const n0 = function (v) { return num(v) ? num(v).toLocaleString() : "—"; };
+    const r = function (l, v) { return "<tr" + (l === "Total" ? ' class="totRow"' : "") + "><td class=\"label\">" + l + "</td><td>" + v + "</td></tr>"; };
+    const tbl = function (rows) { return "<table>" + rows + "</table>"; };
+    const tot = num(c.assessed_total), pre = num(c.pre_yr_assessed_total), app = num(c.appraised_total);
+    const chg = tot && pre ? (tot - pre >= 0 ? "+" : "−") + money(Math.abs(tot - pre)) + " (" + ((tot - pre) / pre * 100).toFixed(1) + "%)" : "—";
+    const ratio = tot && app ? (tot / app * 100).toFixed(1) + "%" : "—";
+    const baths = num(c.number_of_baths) || num(c.number_of_half_baths)
+      ? num(c.number_of_baths) + " full" + (num(c.number_of_half_baths) ? " / " + num(c.number_of_half_baths) + " half" : "") : "—";
+    const sale = num(c.sale_price);
+    return '<div class="pBanner"><div class="pbk">ASSESSMENT &amp; SALES</div><div class="pbAddr">' + txt(titleCase(a[FIELD_LOC])) + '</div>' +
+      '<div class="pbTown">' + txt(String(a[FIELD_TOWN] || "").toUpperCase()) + ', CT</div>' +
+      '<div class="pbPill">Valuation Year ' + (c.valuation_year || "—") + "</div></div>" +
+      '<div class="pStats"><div><b>' + m0(c.assessed_total) + "</b><span>ASSESSED TOTAL</span></div><div><b>" + m0(c.appraised_total) +
+      "</b><span>APPRAISED (MARKET)</span></div><div><b>" + (sale ? money(sale) : "—") + "</b><span>LAST SALE</span></div></div>" +
+      card("Assessment (70% of market value)", tbl(
+        r("Land", m0(c.assessed_land)) + r("Building", m0(c.assessed_building)) + r("Total", m0(c.assessed_total)) +
+        r("Prior Year Total", m0(c.pre_yr_assessed_total)) + r("Change from Prior Year", chg) + r("Assessment / Appraisal Ratio", ratio))) +
+      card("Appraisal", tbl(
+        r("Land", m0(c.appraised_land)) + r("Building", m0(c.appraised_building)) + r("Outbuilding", m0(c.appraised_outbuilding)) +
+        r("Valuation (Revaluation) Year", c.valuation_year || "—"))) +
+      card("Building", tbl(
+        r("Model / Occupancy", txt(textOrDash(c.model)) + " / " + txt(textOrDash(c.occupancy))) + r("Condition", txt(textOrDash(c.condition))) +
+        r("Year Built (actual / effective)", (num(c.ayb) ? Math.round(num(c.ayb)) : "—") + " / " + (num(c.eyb) ? Math.round(num(c.eyb)) : "—")) +
+        r("Living Area", num(c[CAMA_LIVING_AREA]) ? n0(c[CAMA_LIVING_AREA]) + " sq ft" : "—") +
+        r("Effective Area", num(c.effective_area) ? n0(c.effective_area) + " sq ft" : "—") +
+        r("Rooms / Bedrooms", (num(c.total_rooms) ? num(c.total_rooms) : "—") + " / " + (num(c[CAMA_BEDROOMS]) ? num(c[CAMA_BEDROOMS]) : "—")) +
+        r("Baths", baths))) +
+      card("Sales", tbl(
+        r("Last Sale Date", d0(c[CAMA_SALE_DATE])) + r("Last Sale Price", sale ? money(sale) : "—") + r("Book / Page", txt(textOrDash(c.book_page))) +
+        r("Buyer", txt(textOrDash(c.sale_grantee_name))) + r("Seller", txt(textOrDash(c.sale_grantor_name))) +
+        r("Prior Sale Date", d0(c.prior_sale_date)) + r("Prior Sale Price", m0(c.prior_sale_price)) + r("Prior Book / Page", txt(textOrDash(c.prior_book_page))))) +
+      '<div class="hint" style="margin:4px 2px 10px;font-size:11.5px;">CAMA data from the town assessor. Connecticut assesses real property at 70% of fair market value.</div>';
+  }
+
   function showParcelDetails(feature) {
     document.getElementById("parcelDetailsPlaceholder").style.display = "none";
     document.getElementById("parcelDetailsContent").classList.add("open");
-    document.getElementById("tabBtnPropLinks").click(); // reset to the first sub-tab each time
+    openSidecar(feature);
 
     // Parcel-layer fields (IDs & Uses partially) render immediately; CAMA-sourced fields
     // show a loading state until the related-record query resolves.
-    document.getElementById("detailsPanePropLinks").innerHTML = '<div class="loading">Loading…</div>';
-    document.getElementById("detailsPaneIdsUses").innerHTML = renderDetailsGroup("idsUses", feature.attributes, {});
+    document.getElementById("detailsPanePropLinks").innerHTML = renderPropertyPane(feature, {});
+    document.getElementById("detailsPaneIdsUses").innerHTML = "";
     document.getElementById("detailsPaneValuations").innerHTML = '<div class="loading">Loading…</div>';
 
     const oid = feature.attributes.OBJECTID;
     if (oid === null || oid === undefined) return;
+    loadEnvPlanning(feature);
+    loadInfo(feature);
 
     parcelLayerRef.queryRelatedFeatures({
       objectIds: [oid],
@@ -1480,12 +1901,10 @@ require([
       const bucket = relatedResult[oid];
       const rec = (bucket && bucket.features && bucket.features[0]) ? bucket.features[0] : null;
       const camaAttrs = rec ? rec.attributes : {};
+      if (sidecarFeature === feature) fillSidecarStats(feature, camaAttrs);
 
-      document.getElementById("detailsPanePropLinks").innerHTML =
-        renderDetailsGroup("links", feature.attributes, camaAttrs) +
-        renderPropertyCardLinks(camaAttrs);
-      document.getElementById("detailsPaneIdsUses").innerHTML = renderDetailsGroup("idsUses", feature.attributes, camaAttrs);
-      document.getElementById("detailsPaneValuations").innerHTML = renderDetailsGroup("valuations", feature.attributes, camaAttrs);
+      document.getElementById("detailsPanePropLinks").innerHTML = renderPropertyPane(feature, camaAttrs);
+      document.getElementById("detailsPaneValuations").innerHTML = renderValuesPane(feature, camaAttrs);
     }).catch(function (err) {
       console.error(err);
       document.getElementById("detailsPanePropLinks").innerHTML = '<div class="none">Could not load CAMA data.</div>';
@@ -1493,17 +1912,486 @@ require([
     });
   }
 
+
+  // ================= STORMWATER + PLANNING TABS =================
+  // Screening-level lookups against public services, run per selected parcel and cached.
+  const DEEP = "https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/";
+  const SEC6 = "https://services6.arcgis.com/c8bwOPjaFB6olbad/arcgis/rest/services/";
+  const FEMA_URL = "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28";
+  const BLDG_URL = "https://services3.arcgis.com/3FL1kr7L4LvwA2Kb/arcgis/rest/services/CT_Buildings/FeatureServer/0";
+  const TIP_URL  = SEC6 + "TIP_27_to_30_2_view/FeatureServer/1";
+  const ERU_SQFT = 2700;
+  const envCache = {};
+  let envToken = 0;
+
+  function geomQuery(layerUrl, geomJson, extra) {
+    const p = new URLSearchParams(Object.assign({
+      f: "json", geometry: JSON.stringify(geomJson), geometryType: "esriGeometryPolygon",
+      inSR: "102100", spatialRel: "esriSpatialRelIntersects", returnGeometry: "false", outFields: "*"
+    }, extra || {}));
+    return fetch(layerUrl + "/query", { method: "POST", body: p })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j.error) throw new Error(j.error.message); return j.features || []; });
+  }
+  const safe = function (pr) { return pr.then(function (v) { return { ok: true, v: v }; }, function () { return { ok: false, v: [] }; }); };
+  const attr = function (f, k) { return f && f.attributes && f.attributes[k] != null && f.attributes[k] !== "" ? f.attributes[k] : null; };
+  const uniq = function (arr) { return arr.filter(function (v, i) { return v != null && arr.indexOf(v) === i; }); };
+  function row(label, val) { return "<tr><td class=\"label\">" + label + "</td><td>" + (val == null || val === "" ? "—" : val) + "</td></tr>"; }
+  function sec(title, rows) { return card(title, "<table>" + rows + "</table>"); }
+  const txt = function (s) { return String(s).replace(/[<>&]/g, function (c) { return { "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]; }); };
+
+  function zoningUrl(town) {
+    const t = (town || "").trim().toLowerCase().replace(/\b\w/g, function (c) { return c.toUpperCase(); }).replace(/\s+/g, "_");
+    if (!t) return null;
+    const known = ["Colchester","East_Lyme","Franklin","Griswold","Groton","Lebanon","Ledyard","Lisbon","Montville","New_London","North_Stonington","Norwich","Preston","Salem","Sprague","Stonington","Waterford","Windham"];
+    if (t === "Bozrah") return SEC6 + "Zoning_Bozrah/FeatureServer/0";
+    return known.indexOf(t) >= 0 ? SEC6 + t + "_Zoning/FeatureServer/0" : null;
+  }
+
+  // TIP project lists (CSV exports) live in the SECOG transportation repo; projects are located via CTDOT work-area geometry.
+  const TIP_CSV = ["tip-2025-2028.csv", "tip-2027-2030.csv"].map(function (f) { return "https://raw.githubusercontent.com/CookedCoast/transportation/main/data/" + f; });
+  const CTDOT_WORK = "https://services1.arcgis.com/FCaUeJ5SOVtImake/ArcGIS/rest/services/CTDOT_Project_Work_Areas/FeatureServer/0";
+  const baseProj = function (id) { return String(id).trim().replace(/[A-Za-z]+$/, ""); }; // 0414-0073CN -> 0414-0073
+  let tipListP = null;
+  function tipList() {
+    return tipListP || (tipListP = Promise.all(TIP_CSV.map(function (u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.text(); }); })).then(function (texts) {
+      const m = {};
+      texts.forEach(function (t) {
+        const rows = []; let row = [], cur = "", q = false;
+        for (let i = 0; i < t.length; i++) { const c = t[i];
+          if (q) { if (c === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+          else if (c === '"') q = true; else if (c === ",") { row.push(cur); cur = ""; }
+          else if (c === "\n" || c === "\r") { if (c === "\r" && t[i + 1] === "\n") i++; row.push(cur); cur = ""; rows.push(row); row = []; }
+          else cur += c; }
+        if (cur || row.length) { row.push(cur); rows.push(row); }
+        const h = rows.shift().map(function (x) { return x.trim(); }), iID = h.indexOf("ID"), iT = h.indexOf("Title"), iC = h.indexOf("Total Cost");
+        rows.forEach(function (r) { if (!r[iID]) return; const k = baseProj(r[iID]); (m[k] = m[k] || { title: r[iT], cost: 0 }).cost = Math.max(m[k].cost, Number(String(r[iC] || "").replace(/[^0-9.]/g, "")) || 0); });
+      });
+      return m;
+    }, function (e) { tipListP = null; throw e; }));
+  }
+  const tipNear = function (bj) {
+    return Promise.all([tipList(), geomQuery(CTDOT_WORK, bj, { outFields: "ProjectNumber,Title" })]).then(function (x) {
+      const seen = {}, out = [];
+      x[1].forEach(function (f) { const k = baseProj(attr(f, "ProjectNumber") || ""); if (k && x[0][k] && !seen[k]) { seen[k] = 1; out.push({ attributes: { Title: x[0][k].title || attr(f, "Title"), Total_Cost: x[0][k].cost } }); } });
+      return out;
+    });
+  };
+  const pill = function (t, k) { return '<span class="pill ' + k + '">' + t + "</span>"; };
+  const lnk = function (label, url) { return /^https?:\/\//.test(url || "") ? '<a class="lnkBtn" href="' + encodeURI(url) + '" target="_blank" rel="noopener noreferrer">' + label + " ›</a>" : ""; };
+  const banner = function (kicker, a, pillHtml, stats) {
+    return '<div class="pBanner"><div class="pbk">' + kicker + '</div><div class="pbAddr">' + txt(titleCase(a[FIELD_LOC] || "")) + '</div><div class="pbTown">' + txt((a[FIELD_TOWN] || "").toUpperCase()) + "</div>" +
+      (pillHtml ? '<span class="pbPill">' + pillHtml + "</span>" : "") + "</div>" +
+      '<div class="pStats">' + stats.map(function (x) { return "<div><b>" + x[0] + "</b><span>" + x[1] + "</span></div>"; }).join("") + "</div>";
+  };
+  const SRC = function (t) { return '<div class="hint" style="margin:4px 2px 10px;font-size:11.5px;">' + t + "</div>"; };
+
+  async function loadEnvPlanning(feature) {
+    const oid = feature.attributes.OBJECTID;
+    const stEl = document.getElementById("detailsPaneStorm"), plEl = document.getElementById("detailsPanePlan");
+    if (envCache[oid]) { stEl.innerHTML = envCache[oid].st; plEl.innerHTML = envCache[oid].pl; return; }
+    const token = ++envToken;
+    stEl.innerHTML = plEl.innerHTML = '<div class="loading">Loading…</div>';
+    try {
+      const q = await parcelLayerRef.queryFeatures({ objectIds: [oid], returnGeometry: true, outSpatialReference: { wkid: 102100 }, outFields: ["OBJECTID"] });
+      const g = q.features[0] && q.features[0].geometry;
+      if (!g) throw new Error("no geometry");
+      const gj = { rings: g.rings, spatialReference: { wkid: 102100 } };
+      const A = feature.attributes, town = A[FIELD_TOWN];
+      const zUrl = zoningUrl(town);
+      const ft = { distance: "500", units: "esriSRUnit_Foot" };
+      // ¼-mile client-side buffer for TIP (service is in a state-plane SR that rejects `distance`)
+      const buf = geometryEngine.geodesicBuffer(geometryEngine.simplify(g), 0.25, "miles");
+      const bj = { rings: buf.rings, spatialReference: { wkid: 102100 } };
+      const res = await Promise.all([
+        safe(geomQuery(DEEP + "Local_Drainage_Basin_Set/FeatureServer/1", gj)),                     //0
+        safe(geomQuery(DEEP + "Aquifer_Protection_Areas_v2/FeatureServer/1", gj)),                  //1
+        safe(geomQuery(DEEP + "DPH_Public_Supply_Watershed_v2/FeatureServer/0", gj)),               //2
+        safe(geomQuery(DEEP + "Ground_Water_Classifications_Polygon/FeatureServer/0", gj)),         //3
+        safe(geomQuery(DEEP + "Natural_Diversity_Database/FeatureServer/0", gj)),                   //4
+        safe(geomQuery(FEMA_URL, gj, { outFields: "FLD_ZONE,ZONE_SUBTY,SFHA_TF,STATIC_BFE" })),     //5
+        safe(geomQuery(SEC6 + "Wetlands_Regulated_WFL1/FeatureServer/0", gj, { returnGeometry: "true", outSR: "102100", outFields: "Type" })), //6
+        safe(geomQuery(DEEP + "Impaired_2024_River_Lake_Estuary_Set/FeatureServer/0", gj, ft)),     //7
+        safe(geomQuery(DEEP + "Impaired_2024_River_Lake_Estuary_Set/FeatureServer/1", gj, ft)),     //8
+        safe(geomQuery(DEEP + "Impaired_2024_River_Lake_Estuary_Set/FeatureServer/2", gj, ft)),     //9
+        safe(geomQuery(BLDG_URL, gj, { returnGeometry: "true", outSR: "102100", outFields: "OBJECTID" })), //10
+        zUrl ? safe(geomQuery(zUrl, gj)) : Promise.resolve({ ok: false, v: [] }),                   //11
+        safe(geomQuery(SEC6 + "SewerConnectionOptions/FeatureServer/4", gj)),                       //12
+        safe(geomQuery(SEC6 + "Public_Water_Supply_Service_Area_in_Connecticut/FeatureServer/2", gj)), //13
+        safe(geomQuery(SEC6 + "ConstructionActivity_view/FeatureServer/0", gj, { distance: "0.5", units: "esriSRUnit_StatuteMile", outFields: "NumberOfUnits,AffordableUnits,DevelopmentName,BuidlingStatus" })), //14
+        safe(tipNear(bj)),                                                                           //15
+        safe(parcelLayerRef.queryRelatedFeatures({ objectIds: [oid], relationshipId: CAMA_RELATIONSHIP_ID, outFields: ["zone", "zone_description", "land_acres"] }).then(function (r) { const b = r[oid]; return b && b.features ? b.features : []; })) //16
+      ]);
+      const R = res.map(function (r) { return r.v; });
+      const bad = function (i) { return res[i].ok ? "" : " (unavailable)"; };
+      const n0 = function (n) { return Math.round(n).toLocaleString(); };
+      const list = function (arr) { return arr.length ? uniq(arr).map(txt).join("<br>") : "None"; };
+
+      // ---------- STORMWATER ----------
+      const pg = geometryEngine.simplify(g);
+      const parcelSf = geometryEngine.geodesicArea(pg, "square-feet");
+      const clip = function (feats) {
+        let sf = 0;
+        feats.forEach(function (b) {
+          if (!b.geometry || !b.geometry.rings) return;
+          const part = geometryEngine.intersect(geometryEngine.simplify({ type: "polygon", rings: b.geometry.rings, spatialReference: g.spatialReference }), pg);
+          if (part) sf += Math.abs(geometryEngine.geodesicArea(part, "square-feet"));
+        });
+        return sf;
+      };
+      const roofSf = clip(R[10]), wetSf = clip(R[6]);
+      const roofPct = parcelSf ? roofSf / parcelSf * 100 : 0, wetPct = parcelSf ? Math.min(100, wetSf / parcelSf * 100) : 0;
+      const eru = roofSf / ERU_SQFT;
+      const b0 = R[0][0];
+      const impaired = uniq([].concat(R[7], R[8], R[9]).map(function (f) { return attr(f, "ASSESSMENT_UNIT_NAME"); }));
+      const fz = uniq(R[5].map(function (f) { return attr(f, "FLD_ZONE") ? "Zone " + attr(f, "FLD_ZONE") + (attr(f, "ZONE_SUBTY") ? " (" + attr(f, "ZONE_SUBTY") + ")" : "") : null; }));
+      const bfe = R[5].map(function (f) { const v = Number(attr(f, "STATIC_BFE")); return v > -9990 ? v : null; }).filter(function (v) { return v != null; });
+      const sewer = uniq(R[12].map(function (f) { return attr(f, "AV_LEGEND") || attr(f, "Label"); }));
+      const loc = [A[FIELD_LOC], town, "CT"].filter(Boolean).join(", ");
+      const stPill = res[7].ok && res[8].ok && res[9].ok ? (impaired.length ? pill(impaired.length + " impaired water" + (impaired.length > 1 ? "s" : "") + " within 500 ft", "bad") : "No impaired water within 500 ft") : "Impaired waters unavailable";
+
+      const st = banner("STORMWATER &amp; WATER RESOURCES", A, stPill, [
+        [b0 ? txt(attr(b0, "LBAS_NO") || "—") : "—", "LOCAL BASIN"], [n0(roofSf) + " sq ft", "ROOFTOP IMPERVIOUS"], [wetPct.toFixed(0) + "%", "WETLAND SOILS"]]) +
+        card("Drainage &amp; Receiving Waters (MS4)", "<table>" +
+          row("Local Drainage Basin" + bad(0), b0 ? txt(attr(b0, "LBAS_NO") || "") : "None") +
+          row("Subregional Basin", b0 ? txt(attr(b0, "SUBREGION") || "") : null) +
+          row("Regional / Major Basin", b0 ? txt([attr(b0, "REGIONAL"), attr(b0, "MAJOR")].filter(Boolean).join(" / ")) : null) +
+          row("Impaired Waters ≤ 500 ft", impaired.length ? list(impaired) : pill("None mapped", "ok")) + "</table>") +
+        card("Impervious Cover &amp; Stormwater Utility (estimate)", "<table>" +
+          row("Parcel Area (GIS)", n0(parcelSf) + " sq ft") +
+          row("Buildings on Parcel (2023)" + bad(10), R[10].length) +
+          row("Rooftop Area", n0(roofSf) + " sq ft · " + roofPct.toFixed(1) + "%") +
+          row("Equivalent Residential Units", eru.toFixed(1) + " (" + ERU_SQFT.toLocaleString() + " sq ft ERU, roofs only)") +
+          row("Sewer Service" + bad(12), sewer.length ? pill(list(sewer), "ok") : "None mapped") + "</table>") +
+        card("Drinking Water Protection", "<table>" +
+          row("Aquifer Protection Area" + bad(1), R[1].length ? pill("Yes", "warn") + "<br>" + list(R[1].map(function (f) { return attr(f, "APANAME"); })) : "No") +
+          row("Public Supply Watershed" + bad(2), R[2].length ? pill("Yes", "warn") + "<br>" + list(R[2].map(function (f) { return attr(f, "pws_name") || attr(f, "WS_Name"); })) : "No") +
+          row("Groundwater Class" + bad(3), list(R[3].map(function (f) { return attr(f, "WQCLASSP"); }))) + "</table>") +
+        card("Flood, Wetlands &amp; Habitat", "<table>" +
+          row("FEMA Flood Zone" + bad(5), fz.length ? list(fz) : "Not mapped") +
+          row("Base Flood Elevation", bfe.length ? Math.max.apply(null, bfe) + " ft" : null) +
+          row("Inland Wetland Soils" + bad(6), R[6].length ? list(R[6].map(function (f) { return attr(f, "Type"); })) + " · " + wetPct.toFixed(0) + "%" : "None mapped") +
+          row("Natural Diversity Database" + bad(4), R[4].length ? pill("Within NDDB area — consult DEEP", "warn") : "Outside NDDB area") + "</table>") +
+        '<div class="lnkRow">' + lnk("Watersheds Explorer", "https://watersheds.secogct.gov/") +
+          lnk("Stormwater Utility Guide", "https://storymaps.arcgis.com/stories/304c2afcdf1b43a68c978b344cf15832") +
+          lnk("FEMA Flood Map", "https://msc.fema.gov/portal/search?AddressQuery=" + encodeURIComponent(loc)) + "</div>" +
+        SRC("Sources: SECOG Watersheds Explorer (watersheds.secogct.gov) — CT DEEP, UConn CLEAR, US EPA, USGS. Basins, impaired waters (2024 IWQR), aquifer protection, public supply watersheds, groundwater classes and NDDB: CT DEEP. Flood zones: FEMA NFHL. Wetlands, sewer areas: SECOG. Buildings: 2023 statewide. Screening estimates only — verify with the source agency.");
+
+      // ---------- PLANNING ----------
+      const z = R[11][0], cama = R[16][0] ? R[16][0].attributes : {};
+      const zClass = z ? attr(z, "ZONECLASS") : null;
+      const hous = R[14].reduce(function (n, f) { return n + (Number(attr(f, "NumberOfUnits")) || 0); }, 0);
+      const aff = R[14].reduce(function (n, f) { return n + (Number(attr(f, "AffordableUnits")) || 0); }, 0);
+      const names = uniq(R[14].map(function (f) { const d = attr(f, "DevelopmentName"); return d ? d + (attr(f, "BuidlingStatus") ? " (" + attr(f, "BuidlingStatus") + ")" : "") : null; }));
+      const tipRows = R[15], tipCost = tipRows.reduce(function (n, f) { return n + (Number(attr(f, "Total_Cost")) || 0); }, 0);
+      const tipTitles = uniq(tipRows.map(function (f) { return attr(f, "Title"); }));
+      const water = R[13][0];
+      const acres = cama.land_acres != null ? Number(cama.land_acres).toFixed(2) + " ac" : null;
+      const pl = banner("ZONING &amp; GROWTH", A, zClass ? "Zone " + txt(zClass) + (attr(z, "Zones_Gen") ? " · " + txt(attr(z, "Zones_Gen")) : "") : (zUrl ? "No zone mapped" : "Zoning layer not available for this town"), [
+        [sewer.length ? txt(sewer[0].split(" ")[0]) : "—", "SEWER"], [R[14].length + " / " + n0(hous) + " u", "HOUSING ≤ ½ MI"], [tipRows.length, "TIP ≤ ¼ MI"]]) +
+        card("Zoning (SECOG regional zoning)", "<table>" +
+          row("District" + bad(11), z ? txt((zClass || "") + (attr(z, "ZONEDESC") ? " – " + attr(z, "ZONEDESC") : "")) : null) +
+          row("General Category", z ? txt(attr(z, "Zones_Gen") || "") : null) +
+          row("CAMA Zone (assessor)", cama.zone ? txt(cama.zone + (cama.zone_description ? " – " + cama.zone_description : "")) : null) +
+          row("Minimum Lot Size", z && attr(z, "MinLotSizeAC") != null ? attr(z, "MinLotSizeAC") + " ac" : null) +
+          row("Parcel Acres (CAMA)", acres) +
+          row("Transit / Middle Housing Review", z && attr(z, "TransitMiddle") ? txt(attr(z, "TransitMiddle")) : null) + "</table>") +
+        card("Infrastructure", "<table>" +
+          row("Sewer Service Area" + bad(12), sewer.length ? list(sewer) : "None mapped") +
+          row("Public Water System" + bad(13), water ? txt(attr(water, "SYSTEM_NAM") || "") : "None mapped") +
+          row("Water Source", water ? txt(attr(water, "PRIMARYSOU") || "") : null) + "</table>") +
+        card("Housing Activity within ½ Mile", "<table>" +
+          row("Developments Tracked" + bad(14), R[14].length) +
+          row("Units / Affordable", n0(hous) + " / " + n0(aff)) +
+          row("Nearest", names.length ? names.slice(0, 5).map(txt).join("<br>") : "None") + "</table>") +
+        card("Transportation Projects within ¼ Mile", "<table>" +
+          row("TIP Projects" + bad(15), tipRows.length) +
+          row("Programmed Cost", tipCost ? "$" + n0(tipCost) : null) +
+          (tipTitles.length ? row("Projects", tipTitles.slice(0, 5).map(txt).join("<br>")) : "") + "</table>") +
+        '<div class="lnkRow">' +
+          lnk("Zoning Regulations", z ? attr(z, "FileLink") : null) + lnk("Town Zoning Map", z ? attr(z, "MapLink") : null) +
+          lnk("Transportation Projects", "https://transportationprojects.secogct.gov/") + "</div>" +
+        SRC("Sources: SECOG regional zoning and housing activity; TIP project lists (25–28 and 27–30 cycles) and costs from SECOG Transportation Projects (transportationprojects.secogct.gov), located using CTDOT project work areas; sewer and water service areas: SECOG; CAMA zone and acreage: town assessor. Screening information only — confirm with the town.");
+
+      envCache[oid] = { st: st, pl: pl };
+      if (token === envToken) { stEl.innerHTML = st; plEl.innerHTML = pl; }
+    } catch (e) {
+      console.error(e);
+      if (token === envToken) stEl.innerHTML = plEl.innerHTML = '<div class="none">Could not load parcel geometry or services.</div>';
+    }
+  }
+
+
+  // ---------- Info tab: area in selectable units + elevation grid (CT ECO 2023 lidar DEM, native feet → stored as meters) ----------
+  const ELEV_URL = "https://cteco.uconn.edu/ctraster/rest/services/elevation/Statewide2023/ImageServer/getSamples";
+  const infoCache = {};
+  let infoToken = 0;
+  const AREA_UNITS = [["AC", "acres", " ac", 2], ["SQ FT", "square-feet", " sq ft", 0], ["SQ M", "square-meters", " m²", 0], ["HA", "hectares", " ha", 3]];
+  const inRings = function (rings, x, y) { // even-odd, so holes work
+    let c = false;
+    rings.forEach(function (r) { for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      if ((r[i][1] > y) !== (r[j][1] > y) && x < (r[j][0] - r[i][0]) * (y - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; } });
+    return c;
+  };
+  const elevColor = function (t) { // blue → green → yellow → orange
+    const st = [[59, 130, 246], [34, 197, 94], [234, 179, 8], [249, 115, 22]], p = Math.min(0.9999, Math.max(0, t)) * 3, i = Math.floor(p), f = p - i;
+    return "rgb(" + st[i].map(function (v, k) { return Math.round(v + (st[i + 1][k] - v) * f); }).join(",") + ")";
+  };
+  async function sampleElevation(rings) {
+    let x0 = 1e15, y0 = 1e15, x1 = -1e15, y1 = -1e15;
+    rings.forEach(function (r) { r.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }); });
+    const cell = Math.max(4, Math.sqrt((x1 - x0) * (y1 - y0) / 400)); // ≈10 ft grid (mercator m), ≤ ~400 samples
+    const pts = [];
+    for (let y = y0 + cell / 2; y < y1; y += cell) for (let x = x0 + cell / 2; x < x1; x += cell) if (inRings(rings, x, y)) pts.push([x, y]);
+    if (!pts.length) pts.push([(x0 + x1) / 2, (y0 + y1) / 2]);
+    const body = new URLSearchParams({ f: "json", geometryType: "esriGeometryMultipoint", returnFirstValueOnly: "true",
+      geometry: JSON.stringify({ points: pts, spatialReference: { wkid: 102100 } }) });
+    const j = await fetch(ELEV_URL, { method: "POST", body: body }).then(function (r) { return r.json(); });
+    if (j.error) throw new Error(j.error.message);
+    const cells = [];
+    (j.samples || []).forEach(function (sm) { /* DEM is US survey feet; stored as meters */ const f = parseFloat(sm.value), p = pts[Number(sm.locationId)]; if (isFinite(f) && f > -500 && p) cells.push({ x: p[0], y: p[1], v: f * 0.3048006 }); });
+    if (!cells.length) throw new Error("no samples");
+    return { cells: cells, cell: cell, x0: x0, y0: y0, x1: x1, y1: y1 };
+  }
+  async function loadInfo(feature) {
+    const oid = feature.attributes.OBJECTID, el = document.getElementById("detailsPaneInfo");
+    if (infoCache[oid]) { drawInfo(el, infoCache[oid]); return; }
+    const token = ++infoToken;
+    el.innerHTML = '<div class="loading">Loading…</div>';
+    try {
+      const q = await parcelLayerRef.queryFeatures({ objectIds: [oid], returnGeometry: true, outSpatialReference: { wkid: 102100 }, outFields: ["OBJECTID"] });
+      const g = q.features[0].geometry, pg = geometryEngine.simplify(g);
+      const d = { feature: feature, areas: AREA_UNITS.map(function (u) { return Math.abs(geometryEngine.geodesicArea(pg, u[1])); }), au: 0, ft: true, elev: null, err: false };
+      infoCache[oid] = d;
+      if (token === infoToken) drawInfo(el, d); // show area immediately
+      try { d.elev = await sampleElevation(g.rings); } catch (e) { console.error(e); d.err = true; }
+      if (token === infoToken) drawInfo(el, d);
+    } catch (e) { console.error(e); if (token === infoToken) el.innerHTML = '<div class="none">Could not load parcel geometry.</div>'; }
+  }
+  function drawInfo(el, d) {
+    const a = d.feature.attributes, u = AREA_UNITS[d.au], val = d.areas[d.au];
+    const seg = function (items, cur, cls) { return '<div class="seg ' + cls + '">' + items.map(function (t, i) { return '<button data-i="' + i + '" class="' + (i === cur ? "on" : "") + '">' + t + "</button>"; }).join("") + "</div>"; };
+    let html = card("Details", "<table>" + row("Parcel ID", txt(a[FIELD_PID] || "")) + row("Town", txt(a[FIELD_TOWN] || "")) + row("Location", txt(titleCase(a[FIELD_LOC] || ""))) + "</table>") +
+      card("Area", '<div class="areaVal"><span>' + val.toLocaleString(undefined, { maximumFractionDigits: u[3] }) + u[2] + '</span><button class="secondary" id="areaCopy" title="Copy value">⧉</button></div>' + seg(AREA_UNITS.map(function (x) { return x[0]; }), d.au, "areaSeg"));
+    let body;
+    if (d.err) body = '<div class="none">Elevation service unavailable.</div>';
+    else if (!d.elev) body = '<div class="loading">Sampling elevation…</div>';
+    else {
+      const k = d.ft ? 3.28084 : 1, vs = d.elev.cells.map(function (c) { return c.v * k; }).sort(function (p, q) { return p - q; });
+      const lo = vs[0], hi = vs[vs.length - 1], med = vs.length % 2 ? vs[(vs.length - 1) / 2] : (vs[vs.length / 2 - 1] + vs[vs.length / 2]) / 2, un = d.ft ? " ft" : " m";
+      const f1 = function (v) { return v.toFixed(1) + un; };
+      body = seg(["FT", "M"], d.ft ? 0 : 1, "elevSeg") +
+        '<div class="pStatsL"><div><span>LOW</span><b>' + f1(lo) + "</b></div><div><span>MEDIAN</span><b>" + f1(med) + "</b></div><div><span>HIGH</span><b>" + f1(hi) + "</b></div></div>" +
+        '<canvas id="elevCv" width="300" height="200" style="width:100%;background:#f6f8fb;border-radius:8px;"></canvas>' +
+        '<div class="elevRamp"></div><div class="elevLbl"><span>' + f1(lo) + "</span><span>" + f1(hi) + "</span></div>" +
+        '<details><summary>Export Elevation</summary><button class="secondary" id="elevCsv">Download CSV (' + d.elev.cells.length + ' points)</button></details>' +
+        '<div class="hint" style="margin-top:6px;">CT ECO 2023 statewide lidar DEM (2 ft cells, NAVD88). Screening only.</div>';
+    }
+    el.innerHTML = html + card("Elevation", body);
+    const w = function (cls, fn) { const b = el.querySelectorAll("." + cls + " button"); b.forEach(function (x) { x.addEventListener("click", function () { fn(Number(x.dataset.i)); drawInfo(el, d); }); }); };
+    w("areaSeg", function (i) { d.au = i; }); w("elevSeg", function (i) { d.ft = i === 0; });
+    const cp = el.querySelector("#areaCopy"); if (cp) cp.addEventListener("click", function () { try { navigator.clipboard.writeText(val.toFixed(u[3])); cp.textContent = "Copied"; } catch (e) {} });
+    if (d.elev) {
+      const cv = el.querySelector("#elevCv"), c2 = cv.getContext("2d"), E = d.elev, W = E.x1 - E.x0, H = E.y1 - E.y0, sc = Math.min(260 / W, 170 / H);
+      const ox = (300 - W * sc) / 2, oy = (200 - H * sc) / 2, vals = E.cells.map(function (c) { return c.v; }), mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals);
+      E.cells.forEach(function (c) { c2.fillStyle = elevColor(mx > mn ? (c.v - mn) / (mx - mn) : 0.5); c2.fillRect(ox + (c.x - E.cell / 2 - E.x0) * sc, oy + (E.y1 - c.y - E.cell / 2) * sc, E.cell * sc - 1, E.cell * sc - 1); });
+      el.querySelector("#elevCsv").addEventListener("click", function () {
+        const R = 6378137, csv = "lon,lat,elevation_m\n" + E.cells.map(function (c) { return (c.x / R * 180 / Math.PI).toFixed(6) + "," + ((2 * Math.atan(Math.exp(c.y / R)) - Math.PI / 2) * 180 / Math.PI).toFixed(6) + "," + c.v.toFixed(2); }).join("\n");
+        const l = document.createElement("a"); l.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); l.download = "elevation_" + (d.feature.attributes[FIELD_PID] || "parcel") + ".csv"; l.click();
+      });
+    }
+  }
+
+  // ================= ATLAS-STYLE LAYOUT: tool rail, sidecar, table view =================
+  document.getElementById("scBody").appendChild(document.getElementById("parcelDetailsContent"));
+  // Every tool strip button owns its own floating window (draggable, independently open/closed).
+  const WINS = {
+    search: { title: "Search & Select", el: "mapToolbar" },
+    results: { title: "Results", el: "tabPaneResults", tall: true },
+    filters: { title: "Filters", el: "tabPaneFilters" },
+    layers: { title: "Layers", el: "tabPaneLayers", tall: true },
+    display: { title: "Basemap", el: "tabPaneDisplay" },
+    measure: { title: "Measure & COGO", el: "secMeasure" },
+    markup: { title: "Markup", el: "markupPanel" },
+    print: { title: "Print / Export", el: "secPrint" },
+    adddata: { title: "Add Data", el: "tabPaneAddData" }
+  };
+  var cogoPicking = false; // declared early: showTool() resets it
+  var mkReady = false; // set once the markup code below has run (openTool is first called earlier)
+  let zTop = 1000;
+  const appRootEl = document.getElementById("appRoot");
+  Object.keys(WINS).forEach(function (name) {
+    const w = document.createElement("div");
+    w.className = "win" + (WINS[name].tall ? " tall" : ""); w.id = "win-" + name;
+    w.innerHTML = '<div class="winHead"><span>' + WINS[name].title + '</span><button title="Close">✕</button></div><div class="winBody"></div>';
+    w.querySelector(".winBody").appendChild(document.getElementById(WINS[name].el));
+    appRootEl.appendChild(w);
+    w.querySelector("button").addEventListener("click", function () { closeTool(name); });
+    w.addEventListener("pointerdown", function () { w.style.zIndex = ++zTop; });
+    const head = w.querySelector(".winHead");
+    head.addEventListener("pointerdown", function (e) {
+      if (e.target.tagName === "BUTTON") return;
+      const dx = e.clientX - w.offsetLeft, dy = e.clientY - w.offsetTop;
+      const move = function (ev) { w.style.left = Math.max(0, ev.clientX - dx) + "px"; w.style.top = Math.max(0, ev.clientY - dy) + "px"; };
+      const up = function () { document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); };
+      document.addEventListener("pointermove", move); document.addEventListener("pointerup", up);
+    });
+  });
+  // Parcel click-select and hover popups are off while the Markup or Measure window is open
+  var nearbyPicking = false; // 'Nearby point…' waiting for a map click
+  function selectionBlocked() {
+    return nearbyPicking || document.getElementById("win-markup").classList.contains("open") || document.getElementById("win-measure").classList.contains("open");
+  }
+  function syncRail() {
+    document.querySelectorAll("#toolRail button").forEach(function (b) { b.classList.toggle("active", document.getElementById("win-" + b.dataset.tool).classList.contains("open")); });
+  }
+  function showTool(name) {
+    Object.keys(WINS).forEach(function (n) { if (n !== name) closeTool(n); }); // one tool at a time
+    cogoPicking = false;
+    const w = document.getElementById("win-" + name);
+    if (!w.classList.contains("open")) {
+      if (!w.style.left) { // first open: use the first free column next to the tool strip
+        const used = Array.from(document.querySelectorAll(".win.open")).map(function (x) { return parseInt(x.dataset.slot, 10); });
+        let slot = 0; while (used.indexOf(slot) >= 0) slot++;
+        w.dataset.slot = slot; w.style.left = (84 + slot * 310) + "px";
+      }
+      w.classList.add("open");
+    }
+    w.style.zIndex = ++zTop;
+    syncRail();
+    if (name === "print" && mkReady) updatePrintHint();
+  }
+  function closeTool(name) {
+    const w = document.getElementById("win-" + name);
+    w.classList.remove("open"); delete w.dataset.slot; w.style.left = ""; w.style.top = "";
+    if (name === "markup" && mkReady) stopMarkup();
+    if (name === "measure" && mkReady) clearMeasurement(); // end any live measure tool so it stops swallowing clicks
+    syncRail();
+  }
+  function openTool(name) { // rail click: toggle just that window
+    if (document.getElementById("win-" + name).classList.contains("open")) closeTool(name); else showTool(name);
+  }
+  document.querySelectorAll("#toolRail button").forEach(function (b) {
+    b.addEventListener("click", function () { openTool(b.dataset.tool); });
+  });
+  showTool("search");
+
+  // sidecar
+  let sidecarFeature = null;
+  const sc = function (id) { return document.getElementById(id); };
+  function openSidecar(feature) {
+    sidecarFeature = feature;
+    sc("sidecar").classList.remove("min"); sc("scMin").textContent = "–";
+    const a = feature.attributes;
+    sc("scTitle").textContent = titleCase(textOrDash(a[FIELD_LOC]));
+    sc("scSub").textContent = (a[FIELD_TOWN] || "") + " · Parcel " + (a[FIELD_PID] || "");
+    sc("scStats").innerHTML = "";
+    sc("sidecar").classList.add("open");
+  }
+  function closeSidecar() { sc("sidecar").classList.remove("open"); sidecarFeature = null; const gp = document.getElementById("gPane"); if (gp) gp.classList.remove("open"); }
+  function fillSidecarStats(feature, cama) {
+    const a = feature.attributes, c = cama || {};
+    const cell = function (l, v) { return "<div><b>" + v + "</b>" + l + "</div>"; };
+    sc("scStats").innerHTML =
+      cell("Assessed", c[CAMA_ASSESSED] ? money(c[CAMA_ASSESSED]) : "—") +
+      cell("Acres", a[FIELD_ACRES] != null ? Number(a[FIELD_ACRES]).toFixed(2) : "—") +
+      cell("Sale price", c[CAMA_SALE_PRICE] ? money(c[CAMA_SALE_PRICE]) : "—") +
+      cell("Living sf", c[CAMA_LIVING_AREA] ? Number(c[CAMA_LIVING_AREA]).toLocaleString() : "—");
+  }
+  sc("scClose").addEventListener("click", closeSidecar);
+  // sidecar: minimize / close (keeps the selection) / drag the left edge to resize
+  sc("scMin").addEventListener("click", function () {
+    const m = sc("sidecar").classList.toggle("min"); this.textContent = m ? "▢" : "–"; this.title = m ? "Restore" : "Minimize";
+  });
+  sc("scResize").addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    const move = function (ev) {
+      const w = Math.max(300, Math.min(window.innerWidth - 420, window.innerWidth - 12 - ev.clientX));
+      document.documentElement.style.setProperty("--scw", w + "px");
+    };
+    const up = function () { document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); };
+    document.addEventListener("pointermove", move); document.addEventListener("pointerup", up);
+  });
+
+  sc("scZoom").addEventListener("click", function () {
+    if (!sidecarFeature) return;
+    parcelLayerRef.queryFeatures({ objectIds: [sidecarFeature.attributes.OBJECTID], returnGeometry: true, outFields: ["OBJECTID"] })
+      .then(function (r) { if (r.features[0]) view.goTo(r.features[0].geometry.extent.expand(2)); });
+  });
+  sc("scAbut").addEventListener("click", function () {
+    document.getElementById("bufferDist").value = sc("scDist").value; // sidecar inputs drive the same buffer as the Search window
+    document.getElementById("bufferUnit").value = sc("scUnit").value;
+    document.getElementById("findAbuttersBtn").click();
+  });
+  sc("scInfo").addEventListener("click", function () { document.getElementById("tabBtnInfo").click(); });
+  sc("scGoogle").addEventListener("click", function () { if (sidecarFeature) openGoogle(sidecarFeature); });
+  sc("scCsv").addEventListener("click", function () {
+    const b = document.getElementById("resultsExportCsvBtn"); if (!b.disabled) b.click();
+  });
+
+  // table view of the active results
+  let tblSort = { key: null, dir: 1 }, tblPage = 0;
+  const TBL_PAGE = 100;
+  function drawTable() {
+    const rows = activeResultsData.slice();
+    sc("tableCount").textContent = rows.length ? rows.length + " parcels" : "No results yet — search, filter or select parcels first.";
+    if (tblSort.key) rows.sort(function (x, y) {
+      const a = x[tblSort.key], b = y[tblSort.key];
+      return (typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b), undefined, { numeric: true })) * tblSort.dir;
+    });
+    const pages = Math.max(1, Math.ceil(rows.length / TBL_PAGE));
+    tblPage = Math.min(tblPage, pages - 1);
+    sc("tablePage").textContent = (tblPage + 1) + " / " + pages;
+    if (!rows.length) { sc("tableWrap").innerHTML = ""; return; }
+    const cols = Object.keys(rows[0]);
+    let t = "<table><thead><tr>" + cols.map(function (c) {
+      return '<th data-k="' + c + '">' + c + (tblSort.key === c ? (tblSort.dir > 0 ? " ▲" : " ▼") : "") + "</th>"; }).join("") + "</tr></thead><tbody>";
+    rows.slice(tblPage * TBL_PAGE, (tblPage + 1) * TBL_PAGE).forEach(function (r) {
+      t += '<tr data-pid="' + txt(r["Parcel ID"]) + '">' + cols.map(function (c) { return "<td>" + txt(r[c]) + "</td>"; }).join("") + "</tr>";
+    });
+    sc("tableWrap").innerHTML = t + "</tbody></table>";
+  }
+  sc("tableWrap").addEventListener("click", function (e) {
+    const th = e.target.closest("th");
+    if (th) { tblSort = { key: th.dataset.k, dir: tblSort.key === th.dataset.k ? -tblSort.dir : 1 }; drawTable(); return; }
+    const tr = e.target.closest("tr[data-pid]");
+    if (!tr) return;
+    const i = activeResultsData.findIndex(function (r) { return String(r["Parcel ID"]) === tr.dataset.pid; });
+    if (i < 0) return;
+    setView("map");
+    clearAllSelections();
+    const f = activeResultsFeatures[i];
+    addSelection(f.attributes.OBJECTID, f);
+    refreshSelectionUI();
+    sc("scZoom").click();
+  });
+  sc("tablePrev").addEventListener("click", function () { tblPage = Math.max(0, tblPage - 1); drawTable(); });
+  sc("tableNext").addEventListener("click", function () { tblPage++; drawTable(); });
+  sc("tableCsv").addEventListener("click", function () { const b = document.getElementById("resultsExportCsvBtn"); if (!b.disabled) b.click(); });
+  function setView(v) {
+    sc("viewMapBtn").classList.toggle("active", v === "map");
+    sc("viewTableBtn").classList.toggle("active", v === "table");
+    sc("tableView").classList.toggle("open", v === "table");
+    if (v === "table") drawTable();
+  }
+  sc("viewMapBtn").addEventListener("click", function () { setView("map"); });
+  sc("viewTableBtn").addEventListener("click", function () { setView("table"); });
+
   function hideParcelDetails() {
+    closeSidecar();
     document.getElementById("parcelDetailsPlaceholder").style.display = "";
     document.getElementById("parcelDetailsContent").classList.remove("open");
     document.getElementById("detailsPanePropLinks").innerHTML = "";
+    document.getElementById("detailsPaneInfo").innerHTML = "";
     document.getElementById("detailsPaneIdsUses").innerHTML = "";
     document.getElementById("detailsPaneValuations").innerHTML = "";
+    document.getElementById("detailsPaneStorm").innerHTML = "";
+    document.getElementById("detailsPanePlan").innerHTML = "";
   }
 
   wireTabs(
-    ["tabBtnPropLinks", "tabBtnIdsUses", "tabBtnValuations"],
-    ["detailsPanePropLinks", "detailsPaneIdsUses", "detailsPaneValuations"]
+    ["tabBtnPropLinks", "tabBtnInfo", "tabBtnIdsUses", "tabBtnValuations", "tabBtnStorm", "tabBtnPlan"],
+    ["detailsPanePropLinks", "detailsPaneInfo", "detailsPaneIdsUses", "detailsPaneValuations", "detailsPaneStorm", "detailsPanePlan"]
   );
 
   function setActiveResults(label, rows, features) {
@@ -1513,6 +2401,7 @@ require([
       rows.length === 0 ? (label + " — no matches.") : (label + " — " + rows.length + " parcel" + (rows.length === 1 ? "" : "s") + ".");
     switchLeftTab("results");
     drawResultsList();
+    if (document.getElementById("tableView").classList.contains("open")) drawTable();
   }
 
   function drawResultsList() {
@@ -1824,6 +2713,13 @@ require([
     hideParcelDetails();
   }
   document.getElementById("clearSelectionBtn").addEventListener("click", clearSelectionGraphics);
+  // Clear results: results list/table, selection, abutter buffer, lasso, purple filter outlines
+  document.getElementById("clearResultsBtn").addEventListener("click", function () {
+    clearSelectionGraphics();
+    filterHighlightLayer.removeAll();
+    document.getElementById("filterStatus").textContent = "";
+    document.getElementById("askStatus").classList.remove("on");
+  });
 
   // ---- Select / Lasso mode toggle ----
   // updateOnGraphicClick: false — without this, SketchViewModel lets the person click the
@@ -1872,6 +2768,13 @@ require([
         "Selected: " + textOrDash(only.attributes[FIELD_LOC]);
       switchLeftTab("results");
       showParcelDetails(only);
+      const oid1 = only.attributes.OBJECTID;
+      parcelLayer.queryRelatedFeatures({ objectIds: [oid1], relationshipId: CAMA_RELATIONSHIP_ID, outFields: RESULTS_CAMA_FIELDS })
+        .then(function (rr) {
+          if (selectedFeaturesByOid.size !== 1 || !selectedFeaturesByOid.has(oid1)) return; // selection changed meanwhile
+          const b = rr[oid1];
+          setActiveResults("Selected parcel", [buildResultsRow(only, b && b.features[0] ? b.features[0].attributes : {})], [only]);
+        }).catch(console.error);
       return;
     }
 
@@ -1904,6 +2807,7 @@ require([
   }
 
   view.on("click", function (event) {
+    if (selectionBlocked()) return;
     view.hitTest(event).then(function (response) {
       const hit = response.results.find(function (r) {
         return r.graphic && r.graphic.layer === parcelLayer;
@@ -1950,18 +2854,21 @@ require([
 
   // ---- Find abutters ----
   document.getElementById("findAbuttersBtn").addEventListener("click", function () {
-    if (!selectedParcelGraphic) {
-      alert("Select exactly one parcel on the map first (Find Abutters doesn't work with a multi-selection).");
+    const selected = Array.from(selectedFeaturesByOid.values());
+    if (!selected.length) {
+      alert("Select one or more parcels on the map first.");
       return;
     }
     const dist = parseFloat(document.getElementById("bufferDist").value) || 0;
     const unit = document.getElementById("bufferUnit").value;
 
-    gfxLayer.graphics.forEach(function (g) {
-      if (g !== selectedParcelGraphic) gfxLayer.remove(g);
-    });
+    // drop any earlier buffer/abutter graphics but keep the yellow selection highlights
+    const keep = new Set(Array.from(highlightGraphicsByOid.values()));
+    gfxLayer.graphics.toArray().forEach(function (g) { if (!keep.has(g)) gfxLayer.remove(g); });
 
-    const buffered = geometryEngine.geodesicBuffer(selectedParcelGraphic.geometry, dist, unit);
+    // one buffer around all selected parcels (unioned), so shared neighbors appear once
+    const buffers = geometryEngine.geodesicBuffer(selected.map(function (f) { return f.geometry; }), dist, unit, true);
+    const buffered = Array.isArray(buffers) ? buffers[0] : buffers;
     bufferGraphic = new Graphic({ geometry: buffered, symbol: bufferSymbol });
     gfxLayer.add(bufferGraphic);
 
@@ -1971,12 +2878,7 @@ require([
       outFields: ["*"],
       returnGeometry: true
     }).then(function (result) {
-      const selectedLink = selectedParcelGraphic.attributes
-        ? selectedParcelGraphic.attributes[FIELD_LINK] : null;
-
-      const abutters = result.features.filter(function (f) {
-        return !(selectedLink && f.attributes[FIELD_LINK] === selectedLink);
-      });
+      const abutters = result.features.filter(function (f) { return !selectedFeaturesByOid.has(f.attributes.OBJECTID); });
 
       abutters.forEach(function (feature) {
         const g = feature.clone();
@@ -2009,6 +2911,53 @@ require([
       console.error(err);
       alert("Query failed. Check the layer URL and field names in the script.");
     });
+  });
+
+  // ---- Nearby / buffer: parcels within a distance of the selection or a clicked point ----
+  const nearPtBtn = document.getElementById("nearPtBtn");
+  function runNearby(geoms, label) {
+    const dist = parseFloat(document.getElementById("bufferDist").value) || 0, unit = document.getElementById("bufferUnit").value;
+    const keep = new Set(Array.from(highlightGraphicsByOid.values()));
+    gfxLayer.graphics.toArray().forEach(function (g) { if (!keep.has(g)) gfxLayer.remove(g); });
+    const b = geometryEngine.geodesicBuffer(geoms, dist, unit, true);
+    const buffered = Array.isArray(b) ? b[0] : b;
+    gfxLayer.add(new Graphic({ geometry: buffered, symbol: bufferSymbol }));
+    const title = label + " within " + dist + " " + unit;
+    setActiveResults(title, [], []);
+    document.getElementById("resultsLabel").textContent = "Searching…";
+    parcelLayer.queryFeatures({ geometry: buffered, spatialRelationship: "intersects", outFields: ["*"], returnGeometry: true }).then(function (res) {
+      const feats = res.features;
+      if (!feats.length) { document.getElementById("resultsLabel").textContent = "No parcels within " + dist + " " + unit + "."; return; }
+      return parcelLayer.queryRelatedFeatures({ objectIds: feats.map(function (f) { return f.attributes.OBJECTID; }), relationshipId: CAMA_RELATIONSHIP_ID, outFields: RESULTS_CAMA_FIELDS }).then(function (rel) {
+        setActiveResults(title, feats.map(function (f) { const bk = rel[f.attributes.OBJECTID]; return buildResultsRow(f, bk && bk.features && bk.features[0] ? bk.features[0].attributes : {}); }), feats);
+      });
+    }).catch(function (err) { console.error(err); document.getElementById("resultsLabel").textContent = "Nearby search failed."; });
+  }
+  function drawBufferOnly() { // like Find abutters, but only draws the buffer: no parcel query, no results
+    const sel = Array.from(selectedFeaturesByOid.values());
+    if (!sel.length) { alert("Select one or more parcels on the map first."); return; }
+    const dist = parseFloat(document.getElementById("bufferDist").value) || 0, unit = document.getElementById("bufferUnit").value;
+    const keep = new Set(Array.from(highlightGraphicsByOid.values()));
+    gfxLayer.graphics.toArray().forEach(function (g) { if (!keep.has(g)) gfxLayer.remove(g); });
+    const b = geometryEngine.geodesicBuffer(sel.map(function (f) { return f.geometry; }), dist, unit, true);
+    bufferGraphic = new Graphic({ geometry: Array.isArray(b) ? b[0] : b, symbol: bufferSymbol });
+    gfxLayer.add(bufferGraphic);
+    view.goTo(bufferGraphic.geometry.extent.expand(1.3));
+  }
+  document.getElementById("nearSelBtn").addEventListener("click", drawBufferOnly);
+  sc("scBuffer").addEventListener("click", function () {
+    document.getElementById("bufferDist").value = sc("scDist").value;
+    document.getElementById("bufferUnit").value = sc("scUnit").value;
+    drawBufferOnly();
+  });
+  nearPtBtn.addEventListener("click", function () {
+    nearbyPicking = !nearbyPicking; nearPtBtn.classList.toggle("active", nearbyPicking);
+    view.container.style.cursor = nearbyPicking ? "crosshair" : "";
+  });
+  view.on("click", function (event) {
+    if (!nearbyPicking) return;
+    nearbyPicking = false; nearPtBtn.classList.remove("active"); view.container.style.cursor = "";
+    runNearby([event.mapPoint], "Parcels");
   });
 
   // ---- Lasso select ----
@@ -2205,105 +3154,658 @@ require([
     return reactiveUtils.whenOnce(function () { return view.stationary && !view.updating; });
   }
 
-  document.getElementById("printBtn").addEventListener("click", function () {
-    const statusEl = document.getElementById("printStatus");
-    statusEl.textContent = "Capturing map…";
+  // ---- Print with a frame on the map: the frame is the exact area captured, sized to the chosen page ----
+  const pf = function (id) { return document.getElementById(id); };
+  function pageDims() {
+    const tpl = pf("printTemplate").value.split(","); // "8.5,11,landscape" = portrait inches + orientation
+    let w = +tpl[0], hgt = +tpl[1];
+    if (tpl[2] === "landscape") { const t = w; w = hgt; hgt = t; }
+    const legend = tpl[3] !== "nolegend";
+    // 0.5in margins; header band above the map, legend + footer band below it (a no-legend template gives that space to the map)
+    return { w: w, h: hgt, legend: legend, mapW: w - 1, mapH: hgt - 1 - (legend ? 1.4 : 0.6) };
+  }
+  function layoutPrintFrame() {
+    const d = pageDims(), cell = pf("viewDiv"), cw = cell.clientWidth, ch = cell.clientHeight;
+    const s = Math.min(cw * 0.8 / d.mapW, ch * 0.8 / d.mapH), fw = d.mapW * s, fh = d.mapH * s;
+    const f = pf("printFrame");
+    f.style.width = fw + "px"; f.style.height = fh + "px";
+    f.style.left = (cw - fw) / 2 + "px"; f.style.top = (ch - fh) / 2 + "px";
+  }
+  function setPrintFrame(on) {
+    pf("printFrame").classList.toggle("on", on);
+    pf("printFrameBtn").textContent = on ? "Hide print frame" : "Show print frame";
+    if (on) layoutPrintFrame();
+  }
+  pf("printFrameBtn").addEventListener("click", function () { setPrintFrame(!pf("printFrame").classList.contains("on")); });
+  ["printTemplate"].forEach(function (id) { pf(id).addEventListener("change", function () { if (pf("printFrame").classList.contains("on")) layoutPrintFrame(); }); });
+  window.addEventListener("resize", function () { if (pf("printFrame").classList.contains("on")) layoutPrintFrame(); });
 
-    waitUntilViewReady().then(function () {
-      return view.takeScreenshot({ width: 1400, height: 900 });
-    }).then(function (screenshot) {
-      document.getElementById("printSheetTitle").textContent =
-        document.getElementById("printTitle").value || "Parcel Map";
-      document.getElementById("printSheetDate").textContent = new Date().toLocaleDateString();
-
-      const pid = selectedParcelGraphic && selectedParcelGraphic.attributes
-        ? selectedParcelGraphic.attributes[FIELD_PID] : null;
-      document.getElementById("printSheetSelection").textContent =
-        pid ? "Selected parcel: " + pid : "";
-
-      // List currently visible layers so the printed sheet is self-documenting
-      const visibleTitles = map.layers.filter(function (l) { return l.visible; }).map(function (l) { return l.title; }).toArray();
-      document.getElementById("printSheetLayers").textContent =
-        "Layers shown: " + (visibleTitles.length ? visibleTitles.join(", ") : "Parcels");
-
-      const imgEl = document.getElementById("printSheetImage");
-      statusEl.textContent = "Rendering image…";
-
-      imgEl.onload = function () {
-        statusEl.textContent = "Opening print dialog…";
-        window.print();
-        statusEl.textContent = "";
-      };
-      imgEl.onerror = function () {
-        statusEl.textContent = "Export failed — screenshot image could not be loaded.";
-      };
-      imgEl.src = screenshot.dataUrl;
-    }).catch(function (err) {
-      console.error(err);
-      statusEl.textContent = "Export failed.";
+  // jsPDF is a UMD bundle: loaded on demand with the Esri AMD loader's define hidden, so it
+  // can't register as an anonymous module (doing that at page load breaks the map).
+  function loadJsPdf() {
+    if (window.jspdf) return Promise.resolve();
+    return new Promise(function (resolve, reject) {
+      const savedDefine = window.define; window.define = undefined;
+      const s = document.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+      const restore = function () { window.define = savedDefine; };
+      s.onload = function () { restore(); resolve(); };
+      s.onerror = function () { restore(); reject(); };
+      document.head.appendChild(s);
     });
+  }
+
+  // ---- Export preview: one composed page (title, framed map, legend, north arrow) -> PNG / JPG / PDF / print ----
+  const DPI = 200;
+  let exportCanvas = null, exportDims = null;
+  function symCss(s) {
+    if (!s) return null;
+    const fill = s.color, ol = s.outline && s.outline.color;
+    const c = (fill && fill.a > 0.05) ? fill : (ol || fill);
+    return c && c.toCss ? c.toCss(true) : null;
+  }
+  function layerSwatch(l) {
+    const T = { "Selection": "#ffdd00", "Lasso Selection": "#ffdd00", "Filter Matches": "#7b2cbf" }; if (T[l.title]) return T[l.title];
+    const r = l.renderer; if (!r) return "#888888";
+    return symCss(r.symbol) || (r.uniqueValueInfos && r.uniqueValueInfos[0] && symCss(r.uniqueValueInfos[0].symbol)) || symCss(r.defaultSymbol) || "#888888";
+  }
+  function exportTitle() {
+    const t = pf("printTitle").value.trim();
+    if (t) return t;
+    return selectedParcelGraphic ? ((selectedParcelGraphic.attributes[FIELD_LOC] || "") + "").trim() || "Parcel Map" : "Parcel Map";
+  }
+  function updatePrintHint() {
+    const t = selectedParcelGraphic ? ((selectedParcelGraphic.attributes[FIELD_LOC] || "") + "").trim() : "";
+    pf("printTitleHint").textContent = 'Use: "' + (t || "Parcel Map") + '" (when left blank)';
+    pf("printTitle").placeholder = t || "Enter map title…";
+  }
+  pf("printScaleMode").addEventListener("change", function () { pf("scaleCustomRow").style.display = this.value === "custom" ? "flex" : "none"; });
+  // scale bar + "1 in = N unit" note, drawn bottom-left over the map
+  function drawScale(g, d, mx, my, mh, S, font) {
+    const custom = pf("printScaleMode").value === "custom";
+    let unit = custom ? pf("printScaleUnit").value : (d.gPerIn / 0.3048 < 2640 ? "ft" : "mi");
+    const mpu = { ft: 0.3048, m: 1, mi: 1609.344 }[unit], perIn = d.gPerIn / mpu; // ground units per paper inch
+    const pretty = function (v) { return v >= 100 ? Math.round(v).toLocaleString() : v >= 10 ? v.toFixed(1) : v.toFixed(2); };
+    const label = '1" = ' + pretty(custom ? +pf("printScaleVal").value : perIn) + " " + unit;
+    let n = Math.pow(10, Math.floor(Math.log10(perIn * 2))); // largest 1/2/5 x 10^k bar that is <= 2 in long
+    [5, 2, 1].some(function (m) { if (m * n <= perIn * 2) { n = m * n; return true; } return false; });
+    const lenPx = n / perIn * S, bx = mx + 0.2 * S, by = my + mh - 0.35 * S, bw = Math.max(lenPx, 1.1 * S);
+    g.fillStyle = "rgba(255,255,255,.9)"; g.fillRect(bx - 0.1 * S, by - 0.32 * S, bw + 0.2 * S, 0.55 * S);
+    g.strokeStyle = "#111"; g.fillStyle = "#111"; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + lenPx, by); g.moveTo(bx, by - 0.06 * S); g.lineTo(bx, by + 0.06 * S); g.moveTo(bx + lenPx, by - 0.06 * S); g.lineTo(bx + lenPx, by + 0.06 * S); g.stroke();
+    font(0.095 * S); g.textAlign = "left"; g.fillText("0", bx, by + 0.17 * S); g.textAlign = "right"; g.fillText(n.toLocaleString() + " " + unit, bx + lenPx, by + 0.17 * S);
+    g.textAlign = "left"; font(0.1 * S, "bold"); g.fillText(label, bx, by - 0.12 * S);
+  }
+  function composeExport(img, d) {
+    const S = DPI, W = Math.round(d.w * S), H = Math.round(d.h * S), M = 0.5 * S;
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const g = c.getContext("2d"), font = function (px, w) { g.font = (w || "") + " " + px + "px 'Segoe UI', Arial, sans-serif"; };
+    g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#0a2a66"; font(0.095 * S, "bold"); g.textBaseline = "alphabetic"; g.textAlign = "left";
+    g.fillText("SOUTHEASTERN CONNECTICUT COUNCIL OF GOVERNMENTS  (SECOG)", M, 0.3 * S);
+    g.textAlign = "right"; g.fillText("parcels.secogct.gov", W - M, 0.3 * S); g.textAlign = "left";
+    g.fillStyle = "#0a2a66"; font(0.28 * S, "bold");
+    g.fillText(exportTitle(), M, 0.62 * S);
+    g.fillStyle = "#555"; font(0.12 * S); g.textAlign = "right"; g.fillText(new Date().toLocaleDateString(), W - M, 0.62 * S); g.textAlign = "left";
+    g.fillStyle = "#0a2a66"; g.fillRect(M, 0.72 * S, W - 2 * M, 6); g.fillStyle = "#76b25b"; g.fillRect(M, 0.72 * S + 6, W - 2 * M, 3);
+    const mx = M, my = 1.0 * S, mw = d.mapW * S, mh = d.mapH * S;
+    g.drawImage(img, mx, my, mw, mh); g.strokeStyle = "#8a94a3"; g.lineWidth = 2; g.strokeRect(mx, my, mw, mh);
+    if (pf("printNorth").checked) { // north arrow, top-right of the map
+      const cx = mx + mw - 0.4 * S, cy = my + 0.45 * S, r = 0.26 * S;
+      g.fillStyle = "rgba(255,255,255,.92)"; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.strokeStyle = "#0a2a66"; g.lineWidth = 3; g.stroke();
+      g.fillStyle = "#0a2a66"; g.beginPath(); g.moveTo(cx, cy - r * .8); g.lineTo(cx - r * .35, cy + r * .1); g.lineTo(cx + r * .35, cy + r * .1); g.closePath(); g.fill();
+      font(0.15 * S, "bold"); g.textAlign = "center"; g.fillText("N", cx, cy + r * .75); g.textAlign = "left";
+    }
+    if (pf("printShowScale").checked && d.gPerIn) drawScale(g, d, mx, my, mh, S, font);
+    let y = my + mh + 0.28 * S;
+    if (d.legend) {
+      g.fillStyle = "#0a2a66"; font(0.15 * S, "bold"); g.fillText("Legend", M, y);
+      const visOnly = pf("printVisibleOnly").checked;
+      const items = map.layers.filter(function (l) { return (!visOnly || l.visible) && l.listMode !== "hide"; }).toArray();
+      const sel = pf("basemapSelect"); const base = sel.options[sel.selectedIndex].text;
+      const cols = 3, colW = (W - 2 * M) / cols, rowH = 0.22 * S, limit = H - 0.5 * S;
+      let i = 0; font(0.12 * S);
+      const MK = { point: "Markup point", polyline: "Markup line", polygon: "Markup area", arrow: "Markup arrow", text: "Markup label" };
+      const mkSeen = {}, mkItems = [];
+      if (pf("printMarkupLegend").checked) markupLayer.graphics.forEach(function (gr) {
+        const k = gr.attributes.kind; if (!mkSeen[k]) { mkSeen[k] = 1; mkItems.push({ t: MK[k] || "Markup", c: gr.attributes.color }); }
+      });
+      const all = items.map(function (l) { return { t: (l.title || "Layer") + (l.visible ? "" : " (off)"), c: layerSwatch(l) }; }).concat(mkItems, [{ t: "Basemap: " + base, c: null }]);
+      all.forEach(function (it) {
+        const row = Math.floor(i / cols), col = i % cols, yy = y + 0.14 * S + row * rowH + rowH;
+        if (yy > limit) return;
+        if (it.c) { g.fillStyle = it.c; g.fillRect(M + col * colW, yy - 0.14 * S, 0.2 * S, 0.14 * S); g.strokeStyle = "#666"; g.lineWidth = 1; g.strokeRect(M + col * colW, yy - 0.14 * S, 0.2 * S, 0.14 * S); }
+        g.fillStyle = "#222"; g.fillText(it.t.length > 34 ? it.t.slice(0, 33) + "…" : it.t, M + col * colW + (it.c ? 0.28 * S : 0), yy);
+        i++;
+      });
+    }
+    g.fillStyle = "#777"; font(0.1 * S); g.fillText("parcels.secogct.gov  |  SECOG Parcel Viewer  |  For informational purposes only. Not a legal survey.", M, H - 0.28 * S);
+    return c;
+  }
+  // custom scale: zoom so that the frame covers (frame width in paper inches) x N ground units
+  function applyCustomScale(d) {
+    if (pf("printScaleMode").value !== "custom") return Promise.resolve();
+    const N = +pf("printScaleVal").value; if (!(N > 0)) return Promise.resolve();
+    const mpu = { ft: 0.3048, m: 1, mi: 1609.344 }[pf("printScaleUnit").value];
+    const fw = pf("printFrame").offsetWidth, k = Math.cos(view.center.latitude * Math.PI / 180);
+    const wantRes = (d.mapW * N * mpu / fw) / k; // map units per pixel (Web Mercator is stretched by 1/cos(lat))
+    return view.goTo({ scale: view.scale * wantRes / view.resolution }, { animate: false });
+  }
+  function buildExport(statusEl) {
+    setPrintFrame(true);
+    statusEl.textContent = "Capturing map…";
+    const d = pageDims(), fr = pf("printFrame");
+    const area = { x: fr.offsetLeft, y: fr.offsetTop, width: fr.offsetWidth, height: fr.offsetHeight };
+    return applyCustomScale(d).then(waitUntilViewReady).then(function () {
+      d.gPerIn = fr.offsetWidth * view.resolution * Math.cos(view.center.latitude * Math.PI / 180) / d.mapW; // ground meters per paper inch
+      return view.takeScreenshot({ area: area, width: Math.round(d.mapW * DPI), format: "png" });
+    }).then(function (shot) {
+      return new Promise(function (resolve, reject) {
+        const img = new Image(); img.onload = function () { resolve(img); }; img.onerror = reject; img.src = shot.dataUrl;
+      });
+    }).then(function (img) { exportDims = d; exportCanvas = composeExport(img, d); statusEl.textContent = ""; });
+  }
+  function openExportPreview(statusEl) {
+    buildExport(statusEl).then(function () {
+      pf("xmImg").src = exportCanvas.toDataURL("image/jpeg", 0.85);
+      pf("xmStatus").textContent = "";
+      pf("exportModal").classList.add("open");
+    }).catch(function (e) { console.error(e); statusEl.textContent = "Export failed."; });
+  }
+  function downloadExport(fmt, statusEl) {
+    const stem = (exportTitle().replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "parcel-map");
+    if (fmt === "png") exportCanvas.toBlob(function (b) { saveBlob(b, stem + ".png"); }, "image/png");
+    else if (fmt === "jpg") exportCanvas.toBlob(function (b) { saveBlob(b, stem + ".jpg"); }, "image/jpeg", 0.92);
+    else {
+      statusEl.textContent = "Building PDF…";
+      loadJsPdf().then(function () {
+        const d = exportDims, doc = new window.jspdf.jsPDF({ unit: "in", format: [Math.min(d.w, d.h), Math.max(d.w, d.h)], orientation: d.w > d.h ? "landscape" : "portrait" });
+        doc.addImage(exportCanvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, d.w, d.h);
+        doc.save(stem + ".pdf"); statusEl.textContent = "";
+      }).catch(function () { statusEl.textContent = "PDF library did not load. Use Print and choose Save as PDF."; });
+    }
+  }
+  function saveBlob(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); }
+  pf("printPreviewBtn").addEventListener("click", function () { openExportPreview(pf("printStatus")); });
+  pf("mkPdf").addEventListener("click", function () { stopMarkup(); openExportPreview(pf("mkStatus")); });
+  pf("xmClose").addEventListener("click", function () { pf("exportModal").classList.remove("open"); });
+  pf("printExportBtn").addEventListener("click", function () {
+    buildExport(pf("printStatus")).then(function () { downloadExport(pf("printFormat").value, pf("printStatus")); }).catch(function (e) { console.error(e); pf("printStatus").textContent = "Export failed."; });
   });
+  pf("xmPng").addEventListener("click", function () { downloadExport("png", pf("xmStatus")); });
+  pf("xmJpg").addEventListener("click", function () { downloadExport("jpg", pf("xmStatus")); });
+  pf("xmPdf").addEventListener("click", function () { downloadExport("pdf", pf("xmStatus")); });
+  pf("xmPrint").addEventListener("click", function () {
+    const d = exportDims;
+    let st = pf("printPageStyle");
+    if (!st) { st = document.createElement("style"); st.id = "printPageStyle"; document.head.appendChild(st); }
+    st.textContent = "@page { size: " + d.w + "in " + d.h + "in; margin: 0; }";
+    const sheet = pf("printSheet"), img = pf("printSheetImage");
+    sheet.classList.add("fullpage"); sheet.style.width = d.w + "in";
+    img.onload = function () { window.print(); };
+    img.src = exportCanvas.toDataURL("image/jpeg", 0.92);
+  });
+
+  // ================= PLAIN-ENGLISH SEARCH (rule-based, no backend) =================
+  const ASK_TOWNS = ["North Stonington","New London","East Lyme","Stonington","Bozrah","Colchester","Franklin","Griswold","Groton","Lebanon","Ledyard","Lisbon","Montville","Norwich","Preston","Salem","Sprague","Waterford","Windham"];
+  const ASK_TYPES = { vacant: "Vacant", residential: "Resid", commercial: "Comm", industrial: "Indust", apartment: "Apart", condo: "Condo", condominium: "Condo", farm: "Farm", exempt: "Exempt", "single family": "Single", "two family": "Two Fam", "three family": "Three Fam" };
+  const ASK_MIN = "(?:over|above|more than|greater than|larger than|bigger than|at least|exceeding|>)";
+  const ASK_MAX = "(?:under|below|less than|smaller than|at most|no more than|<)";
+  function askNum(s, suf) {
+    let n = parseFloat(String(s).replace(/,/g, ""));
+    suf = (suf || "").toLowerCase();
+    if (suf === "k" || suf === "thousand") n *= 1e3;
+    if (suf === "m" || suf === "million") n *= 1e6;
+    return n;
+  }
+  function parseAsk(q) {
+    const f = {}, notes = [];
+    let s = " " + q.trim() + " ";
+    const take = function (re) { const m = re.exec(s); if (m) s = s.replace(m[0], " "); return m; };
+    // town
+    for (const t of ASK_TOWNS) { const m = take(new RegExp("\\b" + t + "\\b", "i")); if (m) { f.town = t; notes.push("Town: " + t); break; } }
+    // acres
+    let m;
+    if ((m = take(/between\s+([\d.,]+)\s*(?:and|to|-)\s*([\d.,]+)\s*acres?/i))) { f.acresMin = askNum(m[1]); f.acresMax = askNum(m[2]); }
+    else {
+      if ((m = take(new RegExp(ASK_MIN + "\\s*([\\d.,]+)\\s*acres?", "i")))) f.acresMin = askNum(m[1]);
+      if ((m = take(new RegExp(ASK_MAX + "\\s*([\\d.,]+)\\s*acres?", "i")))) f.acresMax = askNum(m[1]);
+    }
+    if (f.acresMin != null) notes.push("Acres ≥ " + f.acresMin);
+    if (f.acresMax != null) notes.push("Acres ≤ " + f.acresMax);
+    // money: sale price if the query talks about sales, otherwise assessed value
+    const sale = /\b(sold|sale|sales|sale price)\b/i.test(s);
+    const pre = sale ? "sale" : "assessed", NUM = "\\$?\\s*([\\d][\\d,]*(?:\\.\\d+)?)\\s*(k|m|million|thousand)?\\b";
+    if ((m = take(new RegExp("between\\s+" + NUM + "\\s*(?:and|to|-)\\s*\\$?\\s*([\\d][\\d,]*(?:\\.\\d+)?)\\s*(k|m|million|thousand)?\\b", "i")))) {
+      f[pre + "Min"] = askNum(m[1], m[2]); f[pre + "Max"] = askNum(m[3], m[4] || m[2]);
+    } else {
+      if ((m = take(new RegExp(ASK_MIN + "\\s*" + NUM, "i")))) f[pre + "Min"] = askNum(m[1], m[2]);
+      if ((m = take(new RegExp(ASK_MAX + "\\s*" + NUM, "i")))) f[pre + "Max"] = askNum(m[1], m[2]);
+    }
+    ["assessed", "sale"].forEach(function (k) {
+      if (f[k + "Min"] != null) notes.push((k === "sale" ? "Sale price" : "Assessed") + " ≥ $" + f[k + "Min"].toLocaleString());
+      if (f[k + "Max"] != null) notes.push((k === "sale" ? "Sale price" : "Assessed") + " ≤ $" + f[k + "Max"].toLocaleString());
+    });
+    // owner / zone / street
+    if ((m = take(/\b(?:owned by|owner(?: is| named)?)\s+(.+?)(?=\s+(?:in|on|over|under|zoned|with|that|and)\b|\s*$)/i))) { f.owner = m[1].trim(); notes.push("Owner: " + f.owner); }
+    if ((m = take(/\bzon(?:e|ed)\s+([A-Za-z]{1,3}-?\d{0,3}[A-Za-z]?)/i))) { f.zone = m[1].toUpperCase(); notes.push("Zone: " + f.zone); }
+    if ((m = take(/\bon\s+([A-Za-z0-9 ]+?\s(?:street|st|road|rd|avenue|ave|drive|dr|lane|ln|way|court|ct|boulevard|blvd|highway|hwy))\b/i))) { f.street = m[1].trim(); notes.push("Street: " + f.street); }
+    // property type
+    const low = s.toLowerCase();
+    for (const k of Object.keys(ASK_TYPES).sort(function (a, b) { return b.length - a.length; })) {
+      if (low.indexOf(k) >= 0) { f.type = ASK_TYPES[k]; notes.push("Use contains: " + f.type); break; }
+    }
+    return { fields: f, notes: notes };
+  }
+
+  function runAsk() {
+    const q = document.getElementById("askInput").value;
+    const st = document.getElementById("askStatus");
+    if (!q.trim()) return;
+    const r = parseAsk(q), f = r.fields;
+    if (!r.notes.length) {
+      st.innerHTML = "Couldn't find anything to filter on. Try: <i>vacant land over 10 acres in Montville</i>, <i>assessed over $1m in Groton</i>, <i>owned by City of Norwich</i>.";
+      st.classList.add("on"); return;
+    }
+    const set = function (id, v) { document.getElementById(id).value = v == null ? "" : v; };
+    set("filterTown", f.town); set("filterStreet", f.street); set("filterOwner", f.owner); set("filterZone", f.zone);
+    set("filterNeighborhood", ""); set("filterPropertyType", f.type);
+    set("filterAssessedMin", f.assessedMin); set("filterAssessedMax", f.assessedMax);
+    set("filterAcresMin", f.acresMin); set("filterAcresMax", f.acresMax);
+    set("filterSalePriceMin", f.saleMin); set("filterSalePriceMax", f.saleMax);
+    st.innerHTML = "<b>Searching for:</b> " + r.notes.map(txt).join(" · ") + "<br><span style='color:#666'>Edit in Filters to refine.</span>";
+    st.classList.add("on");
+    document.getElementById("applyFiltersBtn").click();
+    setView("map");
+  }
+  document.getElementById("askBtn").addEventListener("click", runAsk);
+  document.getElementById("askInput").addEventListener("keydown", function (e) { if (e.key === "Enter") runAsk(); });
+  document.addEventListener("click", function (e) { if (!e.target.closest("#askWrap")) document.getElementById("askStatus").classList.remove("on"); });
+
+  // ================= HOVER TOOLTIP (after 0.5s dwell) + CURSOR COORDINATES =================
+  const hoverTip = document.getElementById("hoverTip"), coordBar = document.getElementById("coordBar");
+  const ownerCache = {};
+  let hoverTimer = null, hoverSeq = 0;
+  function hideTip() { hoverTip.style.display = "none"; }
+
+  // coordinate readout: DD / DM / DMS / XY (Connecticut State Plane NAD83, US survey feet; WGS84 treated as NAD83, ~1 m)
+// NAD83 / Connecticut (EPSG:2234), Lambert Conformal Conic 2SP, GRS80, US survey feet
+const LCC = (function () {
+  const a = 6378137, f = 1 / 298.257222101, e2 = 2 * f - f * f, e = Math.sqrt(e2), D = Math.PI / 180;
+  const m = function (p) { const s = Math.sin(p); return Math.cos(p) / Math.sqrt(1 - e2 * s * s); };
+  const t = function (p) { const s = Math.sin(p); return Math.tan(Math.PI / 4 - p / 2) / Math.pow((1 - e * s) / (1 + e * s), e / 2); };
+  const p1 = (41 + 52 / 60) * D, p2 = (41 + 12 / 60) * D, p0 = (40 + 50 / 60) * D, l0 = -72.75 * D;
+  const n = (Math.log(m(p1)) - Math.log(m(p2))) / (Math.log(t(p1)) - Math.log(t(p2)));
+  const F = m(p1) / (n * Math.pow(t(p1), n)), r0 = a * F * Math.pow(t(p0), n);
+  const FT = 1200 / 3937, E0 = 1000000, N0 = 500000;
+  return function (lon, lat) { // returns [x, y] in US survey feet
+    const r = a * F * Math.pow(t(lat * D), n), th = n * (lon * D - l0);
+    return [E0 + r * Math.sin(th) / FT, N0 + (r0 - r * Math.cos(th)) / FT];
+  };
+})();
+  let lastPt = null;
+  function hemi(v, pos, neg) { return v >= 0 ? pos : neg; }
+  function dm(v) { const a = Math.abs(v), d = Math.floor(a); return d + "°" + ((a - d) * 60).toFixed(3) + "′"; }
+  function dms(v) { const a = Math.abs(v), d = Math.floor(a), m = Math.floor((a - d) * 60), s = ((a - d) * 60 - m) * 60; return d + "°" + m + "′" + s.toFixed(2) + "″"; }
+  function showCoords() {
+    if (!lastPt) return;
+    const f = document.getElementById("coordFmt").value, lo = lastPt.longitude, la = lastPt.latitude;
+    let t;
+    if (f === "DD") t = "Lat " + la.toFixed(6) + "  Lon " + lo.toFixed(6);
+    else if (f === "DM") t = dm(la) + hemi(la, "N", "S") + "  " + dm(lo) + hemi(lo, "E", "W");
+    else if (f === "DMS") t = dms(la) + hemi(la, "N", "S") + "  " + dms(lo) + hemi(lo, "E", "W");
+    else { const q = LCC(lo, la); t = "X " + Math.round(q[0]).toLocaleString() + "  Y " + Math.round(q[1]).toLocaleString() + " ft"; }
+    coordBar.textContent = t;
+  }
+  document.getElementById("coordFmt").addEventListener("change", showCoords);
+  document.getElementById("scaleUnit").addEventListener("change", function () { scaleBar.unit = this.value; });
+  view.on("pointer-leave", function () { clearTimeout(hoverTimer); hideTip(); });
+  view.on("pointer-move", function (e) {
+    clearTimeout(hoverTimer); hideTip();
+    const p = view.toMap({ x: e.x, y: e.y });
+    if (p && p.longitude != null) { lastPt = p; showCoords(); }
+    if (selectionBlocked()) return;
+    const seq = ++hoverSeq;
+    hoverTimer = setTimeout(function () {
+      view.hitTest({ x: e.x, y: e.y }, { include: [parcelLayer] }).then(function (res) {
+        if (seq !== hoverSeq) return;
+        const hit = res.results.find(function (r) { return r.graphic && r.graphic.layer === parcelLayer; });
+        if (!hit) return;
+        const a = hit.graphic.attributes, oid = a.OBJECTID;
+        const show = function (owner) {
+          if (seq !== hoverSeq) return;
+          hoverTip.innerHTML = "<b>" + txt((textOrDash(a[FIELD_LOC]) + "").trim()) + "</b><span>" + txt(a[FIELD_TOWN] || "") + " · Parcel " + txt(a[FIELD_PID] || "") + "</span>" +
+            "<span>" + (a[FIELD_ACRES] != null ? Number(a[FIELD_ACRES]).toFixed(2) + " ac" : "") + "</span>" + (owner ? "<span>Owner: " + txt(owner) + "</span>" : "");
+          hoverTip.style.left = Math.min(e.x + 14, view.width - 270) + "px";
+          hoverTip.style.top = Math.min(e.y + 14, view.height - 110) + "px";
+          hoverTip.style.display = "block";
+        };
+        if (ownerCache[oid] !== undefined) { show(ownerCache[oid]); return; }
+        parcelLayer.queryRelatedFeatures({ objectIds: [oid], relationshipId: CAMA_RELATIONSHIP_ID, outFields: [CAMA_OWNER] })
+          .then(function (rr) { const b = rr[oid]; ownerCache[oid] = b && b.features[0] ? b.features[0].attributes[CAMA_OWNER] || "" : ""; show(ownerCache[oid]); })
+          .catch(function () { show(""); });
+      });
+    }, 500);
+  });
+
+  // ================= GOOGLE PANE (Street View / Map / Satellite + 45° view), inside the page =================
+  const g$ = function (id) { return document.getElementById(id); };
+  let gLoading = null, gPano = null, gMap = null, gMode = "street", gSpot = null;
+  const gLayerObjs = {};
+  function loadGoogle() {
+    if (window.google && window.google.maps) return Promise.resolve();
+    if (gLoading) return gLoading;
+    gLoading = new Promise(function (resolve, reject) {
+      window.__gmapsReady = resolve;
+      const s = document.createElement("script");
+      s.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(GOOGLE_MAPS_API_KEY) + "&libraries=places&callback=__gmapsReady";
+      s.onerror = function () { gLoading = null; reject(); };
+      document.head.appendChild(s);
+    });
+    return gLoading;
+  }
+  // ---- Nearby Services: Google Places (New) search around the selected parcel ----
+  const NS_CATS = [
+    { k: "school", label: "Schools", color: "#2563eb", types: ["school", "primary_school", "secondary_school"] },
+    { k: "library", label: "Libraries", color: "#7c3aed", types: ["library"] },
+    { k: "transit", label: "Transit", color: "#6d28d9", types: ["transit_station", "bus_station", "train_station"] },
+    { k: "fire", label: "Fire Stations", color: "#dc2626", types: ["fire_station"] },
+    { k: "hospital", label: "Hospitals", color: "#be123c", types: ["hospital"] },
+    { k: "post", label: "Post Offices", color: "#4b5563", types: ["post_office"] },
+    { k: "gov", label: "Government Offices", color: "#374151", types: ["local_government_office", "city_hall", "courthouse"] }
+  ];
+  const NS_RADIUS_M = 9656; // 6 miles
+  let nsSpot = null, nsMap = null, nsMarkers = [], nsHome = null, nsCache = {}, nsActive = "school", nsSeq = 0;
+  const mi = function (a, b) { // haversine, miles
+    const R = 3958.8, d = Math.PI / 180, dLa = (b.lat - a.lat) * d, dLo = (b.lng - a.lng) * d;
+    const h = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * d) * Math.cos(b.lat * d) * Math.sin(dLo / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  };
+  function nsDraw() {
+    const cat = NS_CATS.filter(function (c) { return c.k === nsActive; })[0], seq = ++nsSeq, list = g$("nsList");
+    g$("nsModal").style.setProperty("--cc", cat.color);
+    g$("nsTabs").innerHTML = NS_CATS.map(function (c) {
+      const n = nsCache[c.k]; return '<button data-k="' + c.k + '" style="--cc:' + c.color + '" class="' + (c.k === nsActive ? "on" : "") + '">' + c.label + (c.k === nsActive && Array.isArray(n) ? "<i>" + n.length + "</i>" : "") + "</button>";
+    }).join("");
+    g$("nsTabs").querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { nsActive = b.dataset.k; nsDraw(); }); });
+    nsMarkers.forEach(function (m) { m.setMap(null); }); nsMarkers = [];
+    const show = function (places) {
+      if (seq !== nsSeq) return;
+      nsCache[cat.k] = places;
+      g$("nsTabs").querySelector("button.on").insertAdjacentHTML("beforeend", "<i>" + places.length + "</i>");
+      list.innerHTML = '<div class="nsNote">Within 6 miles of the selected location, nearest first.</div>' + (places.length ? places.map(function (p, i) {
+        return '<div class="nsItem" style="--cc:' + cat.color + '"><div class="nsNum">' + (i + 1) + '</div><div style="flex:1"><div style="display:flex;gap:8px"><b>' + txt(p.name) + "</b><em>" + p.d.toFixed(2) + ' mi</em></div><small>' + txt(p.addr) + '</small><a target="_blank" rel="noopener noreferrer" href="' + p.url + '">Get Directions</a></div></div>';
+      }).join("") : '<div class="nsNote">No results within 6 miles.</div>');
+      const bounds = new google.maps.LatLngBounds(nsSpot);
+      places.forEach(function (p, i) {
+        nsMarkers.push(new google.maps.Marker({ map: nsMap, position: p.pos, title: p.name, label: { text: String(i + 1), color: "#fff", fontWeight: "700", fontSize: "12px" },
+          icon: { path: google.maps.SymbolPath.CIRCLE, scale: 13, fillColor: cat.color, fillOpacity: 1, strokeColor: "#fff", strokeWeight: 2 } }));
+        bounds.extend(p.pos);
+      });
+      if (places.length) nsMap.fitBounds(bounds, 40);
+    };
+    if (nsCache[cat.k]) { show(nsCache[cat.k]); return; }
+    list.innerHTML = '<div class="nsNote">Searching…</div>';
+    google.maps.places.Place.searchNearby({
+      fields: ["displayName", "formattedAddress", "location", "id"], locationRestriction: { center: nsSpot, radius: NS_RADIUS_M },
+      includedTypes: cat.types, maxResultCount: 10, rankPreference: google.maps.places.SearchNearbyRankPreference.DISTANCE
+    }).then(function (r) {
+      show(r.places.map(function (p) {
+        const pos = { lat: p.location.lat(), lng: p.location.lng() };
+        return { name: p.displayName || "", addr: p.formattedAddress || "", pos: pos, d: mi(nsSpot, pos),
+          url: "https://www.google.com/maps/dir/?api=1&destination=" + pos.lat + "," + pos.lng + "&destination_place_id=" + encodeURIComponent(p.id) };
+      }).sort(function (a, b) { return a.d - b.d; }));
+    }).catch(function (e) {
+      console.error(e);
+      if (seq === nsSeq) list.innerHTML = '<div class="nsNote">Nearby search failed. Check that Places API (New) is enabled for the key and the key allows this website.</div>';
+    });
+  }
+  function openNearby(feature) {
+    if (!GOOGLE_MAPS_API_KEY) { alert("Add a Google Maps API key to use Nearby Services."); return; }
+    const a = feature.attributes;
+    g$("nsTitle").textContent = a[FIELD_PID] || "Parcel";
+    g$("nsModal").classList.add("open");
+    g$("nsList").innerHTML = '<div class="nsNote">Loading…</div>';
+    nsCache = {}; nsActive = "school";
+    parcelLayer.queryFeatures({ objectIds: [a.OBJECTID], returnGeometry: true, outFields: ["OBJECTID"], outSpatialReference: { wkid: 102100 } })
+      .then(function (r) { const c = r.features[0].geometry.centroid; nsSpot = { lat: c.latitude, lng: c.longitude }; return loadGoogle(); })
+      .then(function () {
+        nsMap = new google.maps.Map(g$("nsMap"), { center: nsSpot, zoom: 13, mapTypeControl: false, streetViewControl: false, fullscreenControl: false });
+        if (nsHome) nsHome.setMap(null);
+        nsHome = new google.maps.Marker({ map: nsMap, position: nsSpot, title: "Selected parcel", zIndex: 999 });
+        nsDraw();
+      }).catch(function () { g$("nsList").innerHTML = '<div class="nsNote">Google Maps could not load — check the API key and its allowed websites.</div>'; });
+  }
+  g$("nsClose").addEventListener("click", function () { g$("nsModal").classList.remove("open"); });
+  g$("nsModal").addEventListener("click", function (e) { if (e.target === g$("nsModal")) g$("nsModal").classList.remove("open"); });
+  sc("scNearby").addEventListener("click", function () { if (sidecarFeature) openNearby(sidecarFeature); });
+
+  function gSetMode(mode) {
+    gMode = mode;
+    document.querySelectorAll("#gTabs button").forEach(function (b) { b.classList.toggle("active", b.dataset.g === mode); });
+    g$("gLayers").style.display = mode === "street" ? "none" : "flex";
+    g$("gMsg").textContent = "";
+    const el = g$("gView"), gm = window.google.maps, c = { lat: gSpot.lat, lng: gSpot.lng };
+    el.innerHTML = ""; gPano = null; gMap = null;
+    if (mode === "street") {
+      new gm.StreetViewService().getPanorama({ location: c, radius: 150, source: gm.StreetViewSource.OUTDOOR }, function (data, status) {
+        if (status !== "OK") { g$("gMsg").textContent = "No Street View imagery within 150 m of this parcel."; return; }
+        const p = data.location.latLng;
+        const heading = (Math.atan2(Math.sin((c.lng - p.lng()) * Math.PI / 180) * Math.cos(c.lat * Math.PI / 180),
+          Math.cos(p.lat() * Math.PI / 180) * Math.sin(c.lat * Math.PI / 180) - Math.sin(p.lat() * Math.PI / 180) * Math.cos(c.lat * Math.PI / 180) * Math.cos((c.lng - p.lng()) * Math.PI / 180)) * 180 / Math.PI + 360) % 360;
+        gPano = new gm.StreetViewPanorama(el, { pano: data.location.pano, pov: { heading: heading, pitch: 0 }, zoom: 1 });
+      });
+    } else {
+      gMap = new gm.Map(el, { center: c, zoom: mode === "sat" ? 19 : 17, mapTypeId: mode === "sat" ? "satellite" : "roadmap",
+        tilt: g$("gTilt").checked && mode === "sat" ? 45 : 0, streetViewControl: true, rotateControl: true, fullscreenControl: false });
+      new gm.Marker({ position: c, map: gMap });
+      [["traffic", "TrafficLayer", "gTraffic"], ["transit", "TransitLayer", "gTransit"], ["bike", "BicyclingLayer", "gBike"]].forEach(function (L) {
+        gLayerObjs[L[0]] = gLayerObjs[L[0]] || new gm[L[1]]();
+        gLayerObjs[L[0]].setMap(g$(L[2]).checked ? gMap : null);
+      });
+    }
+  }
+  ["gTraffic", "gTransit", "gBike"].forEach(function (id, i) {
+    g$(id).addEventListener("change", function () { if (gMap) gLayerObjs[["traffic", "transit", "bike"][i]].setMap(this.checked ? gMap : null); });
+  });
+  g$("gTilt").addEventListener("change", function () { if (gMap) gMap.setTilt(this.checked && gMode === "sat" ? 45 : 0); });
+  document.querySelectorAll("#gTabs button").forEach(function (b) { b.addEventListener("click", function () { if (gSpot) gSetMode(b.dataset.g); }); });
+  g$("gClose").addEventListener("click", function () { g$("gPane").classList.remove("open"); g$("gView").innerHTML = ""; });
+  function openGoogle(feature) {
+    const a = feature.attributes, q = ((a[FIELD_LOC] || "") + "").trim() + ", " + (a[FIELD_TOWN] || "") + ", CT";
+    const ext = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+    g$("gExternal").href = ext;
+    if (!GOOGLE_MAPS_API_KEY) { window.open(ext, "_blank", "noopener"); return; }
+    g$("gPane").classList.add("open");
+    g$("gMsg").textContent = "Loading Google…";
+    parcelLayer.queryFeatures({ objectIds: [a.OBJECTID], returnGeometry: true, outFields: ["OBJECTID"], outSpatialReference: { wkid: 102100 } })
+      .then(function (r) {
+        const ctr = r.features[0].geometry.centroid;
+        gSpot = { lat: ctr.latitude, lng: ctr.longitude };
+        return loadGoogle();
+      }).then(function () { gSetMode(gMode); })
+      .catch(function () { g$("gMsg").textContent = "Google Maps could not load — check the API key and its allowed websites."; });
+  }
+
+  // ================= COGO: bearing/distance traverse =================
+  const cogoLayer = new GraphicsLayer({ title: "COGO", listMode: "hide" });
+  map.add(cogoLayer);
+  let cogoPts = [], cogoCourses = [];
+  const cg = function (id) { return document.getElementById(id); };
+  const R_EARTH = 6371008.8, DEG = Math.PI / 180;
+  function parseBearing(s) {
+    s = String(s).trim();
+    let m = /^([NS])\s*(\d{1,3})(?:\s*[°\-\s]\s*(\d{1,2}))?(?:\s*['\-\s]\s*(\d{1,2}(?:\.\d+)?))?\s*["']?\s*([EW])$/i.exec(s);
+    if (m) {
+      const th = +m[2] + (+m[3] || 0) / 60 + (+m[4] || 0) / 3600;
+      if (th > 90) return null;
+      const ns = m[1].toUpperCase(), ew = m[5].toUpperCase();
+      return ns === "N" ? (ew === "E" ? th : 360 - th) : (ew === "E" ? 180 - th : 180 + th);
+    }
+    m = /^(\d{1,3}(?:\.\d+)?)\s*°?$/.exec(s);
+    return m && +m[1] <= 360 ? +m[1] : null;
+  }
+  function destPoint(p, az, meters) {
+    const d = meters / R_EARTH, b = az * DEG, la1 = p[1] * DEG, lo1 = p[0] * DEG;
+    const la2 = Math.asin(Math.sin(la1) * Math.cos(d) + Math.cos(la1) * Math.sin(d) * Math.cos(b));
+    const lo2 = lo1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(la1), Math.cos(d) - Math.sin(la1) * Math.sin(la2));
+    return [lo2 / DEG, la2 / DEG];
+  }
+  function distBearing(a, b) { // meters + azimuth from a to b
+    const la1 = a[1] * DEG, la2 = b[1] * DEG, dlo = (b[0] - a[0]) * DEG, dla = la2 - la1;
+    const h2 = Math.sin(dla / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dlo / 2) ** 2;
+    const d = 2 * R_EARTH * Math.asin(Math.sqrt(h2));
+    const az = (Math.atan2(Math.sin(dlo) * Math.cos(la2), Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dlo)) / DEG + 360) % 360;
+    return { d: d, az: az };
+  }
+  function quad(az) { // azimuth -> N 45°30'00" E
+    const ns = az > 90 && az < 270 ? "S" : "N", ew = az < 180 ? "E" : "W";
+    const th = az <= 90 ? az : az <= 180 ? 180 - az : az <= 270 ? az - 180 : 360 - az;
+    const d = Math.floor(th), mi = Math.floor((th - d) * 60), se = Math.round(((th - d) * 60 - mi) * 60);
+    return ns + " " + d + "°" + String(mi).padStart(2, "0") + "'" + String(se).padStart(2, "0") + '" ' + ew;
+  }
+  const M_PER = { ft: 0.3048, m: 1 };
+  function cogoDraw(closed) {
+    cogoLayer.removeAll();
+    if (!cogoPts.length) { cg("cogoOut").innerHTML = ""; return; }
+    cogoLayer.add(new Graphic({ geometry: { type: "point", longitude: cogoPts[0][0], latitude: cogoPts[0][1] },
+      symbol: { type: "simple-marker", style: "square", size: 9, color: "#0a2a66", outline: { color: "#fff", width: 1.5 } } }));
+    let out = "";
+    if (cogoPts.length > 1) {
+      cogoLayer.add(new Graphic({ geometry: { type: "polyline", paths: [cogoPts], spatialReference: { wkid: 4326 } },
+        symbol: { type: "simple-line", color: "#0a2a66", width: 2.5 } }));
+      cogoPts.slice(1).forEach(function (p) { cogoLayer.add(new Graphic({ geometry: { type: "point", longitude: p[0], latitude: p[1] },
+        symbol: { type: "simple-marker", size: 6, color: "#fff", outline: { color: "#0a2a66", width: 1.5 } } })); });
+      out = cogoCourses.map(function (c, i) { return (i + 1) + ". " + c.label; }).join("<br>");
+      const total = cogoCourses.reduce(function (s, c) { return s + c.m; }, 0);
+      out += "<br><b>Total: " + (total / 0.3048).toFixed(2) + " ft</b>";
+      if (cogoPts.length > 2) {
+        const mis = distBearing(cogoPts[cogoPts.length - 1], cogoPts[0]);
+        out += "<br>Misclosure: " + (mis.d / 0.3048).toFixed(2) + " ft" + (mis.d > 0.01 ? " (" + quad(mis.az) + " to start)" : "") +
+               (mis.d > 0.01 ? "; precision 1:" + Math.round(total / mis.d).toLocaleString() : "");
+        const ring = cogoPts.concat([cogoPts[0]]);
+        const poly = { type: "polygon", rings: [ring], spatialReference: { wkid: 4326 } };
+        const sf = Math.abs(geometryEngine.geodesicArea(poly, "square-feet"));
+        if (closed) cogoLayer.add(new Graphic({ geometry: poly, symbol: { type: "simple-fill", color: [18, 53, 91, 0.15], outline: { color: "#0a2a66", width: 2 } } }), 0);
+        out += "<br>Area (if closed): " + Math.round(sf).toLocaleString() + " sq ft = " + (sf / 43560).toFixed(3) + " ac";
+      }
+    }
+    cg("cogoOut").innerHTML = out + '<div class="hint" style="margin-top:6px;">Bearings are from true north on screen; screening tool, not a survey.</div>';
+  }
+  cg("cogoStartBtn").addEventListener("click", function () {
+    cogoPicking = true; cg("cogoOut").textContent = "Click the map to set the starting point…";
+  });
+  view.on("click", function (e) {
+    if (!cogoPicking) return;
+    cogoPicking = false;
+    cogoPts = [[e.mapPoint.longitude, e.mapPoint.latitude]]; cogoCourses = [];
+    cogoDraw(false);
+  });
+  function cogoAdd() {
+    if (!cogoPts.length) { cg("cogoOut").textContent = "Pick a start point first."; return; }
+    const az = parseBearing(cg("cogoBearing").value), dist = parseFloat(cg("cogoDist").value);
+    if (az == null || !(dist > 0)) { cg("cogoOut").textContent = "Enter a bearing like N 45-30-00 E (or azimuth 0–360) and a distance."; return; }
+    const unit = cg("cogoUnit").value, m = dist * M_PER[unit];
+    cogoPts.push(destPoint(cogoPts[cogoPts.length - 1], az, m));
+    cogoCourses.push({ m: m, label: quad(az) + "  " + dist + " " + unit });
+    cg("cogoBearing").value = ""; cg("cogoDist").value = "";
+    cogoDraw(false); cg("cogoBearing").focus();
+  }
+  cg("cogoAddBtn").addEventListener("click", cogoAdd);
+  cg("cogoDist").addEventListener("keydown", function (e) { if (e.key === "Enter") cogoAdd(); });
+  cg("cogoUndoBtn").addEventListener("click", function () { if (cogoPts.length > 1) { cogoPts.pop(); cogoCourses.pop(); cogoDraw(false); } });
+  cg("cogoClearBtn").addEventListener("click", function () { cogoPts = []; cogoCourses = []; cogoDraw(false); });
+  cg("cogoCloseBtn").addEventListener("click", function () { if (cogoPts.length > 2) cogoDraw(true); });
+
+  // ================= MARKUP + SHARE LINK =================
+  let markupActive = false, mkTool = null;
+  const markupLayer = new GraphicsLayer({ title: "Markup", listMode: "hide" });
+  map.add(markupLayer);
+  const mkSvm = new SketchViewModel({ view: view, layer: markupLayer, updateOnGraphicClick: false });
+  const mk = function (id) { return document.getElementById(id); };
+
+  function mkSymbol(kind, color, text) {
+    if (kind === "point") return { type: "simple-marker", style: "circle", size: 10, color: color, outline: { color: "#fff", width: 1.5 } };
+    if (kind === "polyline") return { type: "simple-line", color: color, width: 3 };
+    if (kind === "arrow") return { type: "simple-line", color: color, width: 3, marker: { type: "line-marker", style: "arrow", placement: "end", color: color } };
+    if (kind === "polygon") return { type: "simple-fill", color: color + "40", outline: { color: color, width: 2 } };
+    return { type: "text", text: text, color: color, haloColor: "#ffffff", haloSize: 2, font: { size: 13, weight: "bold" } };
+  }
+  function mkAdd(geometry, kind, color, text) {
+    markupLayer.add(new Graphic({ geometry: geometry, symbol: mkSymbol(kind, color, text), attributes: { kind: kind, color: color, text: text || "" } }));
+  }
+  function mkArm() {
+    mkSvm.cancel();
+    if (!mkTool || mkTool === "text") return;
+    mkSvm.create(mkTool === "arrow" ? "polyline" : mkTool);
+  }
+  function startMarkup(tool) {
+    markupActive = true; mkTool = tool;
+    document.querySelectorAll(".mk").forEach(function (b) { b.classList.toggle("active", b.dataset.mk === tool); });
+    mk("mkStatus").textContent = tool === "text" ? "Type a label, then click the map." : "Click the map to draw. Double-click to finish lines/areas.";
+    mkArm();
+  }
+  function stopMarkup() {
+    markupActive = false; mkTool = null; mkSvm.cancel();
+    document.querySelectorAll(".mk").forEach(function (b) { b.classList.remove("active"); });
+    mk("mkStatus").textContent = "";
+  }
+  mkSvm.on("create", function (e) {
+    if (e.state !== "complete") return;
+    const g = e.graphic, color = mk("mkColor").value, kind = mkTool;
+    markupLayer.remove(g);            // replace the sketch's default-styled graphic with ours
+    if (kind) mkAdd(g.geometry, kind, color);
+    setTimeout(mkArm, 0);             // stay in the tool so several can be drawn
+  });
+  view.on("click", function (e) {
+    if (!markupActive || mkTool !== "text") return;
+    const t = mk("mkText").value.trim();
+    if (!t) { mk("mkStatus").textContent = "Enter a label first."; return; }
+    mkAdd(e.mapPoint, "text", mk("mkColor").value, t);
+  });
+  document.querySelectorAll(".mk").forEach(function (b) { b.addEventListener("click", function () { startMarkup(b.dataset.mk); }); });
+  mk("mkDone").addEventListener("click", stopMarkup);
+  mk("mkUndo").addEventListener("click", function () { const g = markupLayer.graphics.getItemAt(markupLayer.graphics.length - 1); if (g) markupLayer.remove(g); });
+  mk("mkClear").addEventListener("click", function () { markupLayer.removeAll(); });
+
+  // share link: view, basemap, selected parcel and markups packed into the URL hash
+  const b64 = function (s) { return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  const unb64 = function (s) { return decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/")))); };
+  function buildShareUrl() {
+    const st = {
+      c: [Math.round(view.center.longitude * 1e5) / 1e5, Math.round(view.center.latitude * 1e5) / 1e5],
+      s: Math.round(view.scale), b: mk("basemapSelect").value,
+      p: selectedParcelGraphic ? selectedParcelGraphic.attributes[FIELD_PID] : null,
+      m: markupLayer.graphics.toArray().map(function (g) {
+        return { k: g.attributes.kind, c: g.attributes.color, t: g.attributes.text, g: JSON.parse(JSON.stringify(g.geometry.toJSON(), function (key, v) { return typeof v === "number" ? Math.round(v * 10) / 10 : v; })) };
+      })
+    };
+    return location.href.split("#")[0] + "#s=" + b64(JSON.stringify(st));
+  }
+  mk("shareBtn").addEventListener("click", function () {
+    const url = buildShareUrl(), btn = this;
+    const done = function (msg) { btn.textContent = msg; setTimeout(function () { btn.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg> Share link'; }, 2500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { done("Copied!"); }, function () { window.prompt("Copy this link:", url); });
+    else window.prompt("Copy this link:", url);
+  });
+  function restoreShared() {
+    const m = /#s=([\w-]+)/.exec(location.hash);
+    if (!m) return;
+    try {
+      const st = JSON.parse(unb64(m[1]));
+      if (st.b) { mk("basemapSelect").value = st.b; mk("basemapSelect").dispatchEvent(new Event("change")); }
+      (st.m || []).forEach(function (o) { mkAdd(geometryJsonUtils.fromJSON(o.g), o.k, o.c, o.t); });
+      view.goTo({ center: st.c, scale: st.s }, { animate: false });
+      if (st.p) parcelLayer.queryFeatures({ where: FIELD_PID + " = '" + String(st.p).replace(/'/g, "''") + "'", outFields: ["*"], returnGeometry: true, outSpatialReference: view.spatialReference })
+        .then(function (r) { const f = r.features[0]; if (f) { addSelection(f.attributes.OBJECTID, f); refreshSelectionUI(); } });
+    } catch (e) { console.error("Bad share link", e); }
+  }
+  // wait for the splash to be dismissed? no — restore as soon as the view is ready
+  mkReady = true;
+  view.when(restoreShared);
 
 });
 </script>
 
-
-<!-- Mobile bottom navigation (shown only on small screens) -->
-<nav id="mobileNav" aria-label="Map panels">
-  <button type="button" data-sheet="left" aria-controls="leftPanel" aria-expanded="false">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Parcels
-  </button>
-  <button type="button" data-sheet="search" aria-controls="mapToolbar" aria-expanded="false">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search
-  </button>
-  <button type="button" data-sheet="right" aria-controls="rightPanel" aria-expanded="false">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Tools
-  </button>
-</nav>
-<script>
-(function () {
-  var mq = window.matchMedia("(max-width: 700px)");
-  var sheets = { left: "leftPanel", search: "mapToolbar", right: "rightPanel" };
-  var nav = document.getElementById("mobileNav");
-  function btn(k) { return nav.querySelector('[data-sheet="' + k + '"]'); }
-  function closeAll() {
-    Object.keys(sheets).forEach(function (k) {
-      document.getElementById(sheets[k]).classList.remove("m-open");
-      btn(k).classList.remove("active");
-      btn(k).setAttribute("aria-expanded", "false");
-    });
-  }
-  function open(k) {
-    if (!mq.matches) return;
-    closeAll();
-    var el = document.getElementById(sheets[k]);
-    el.classList.remove("collapsed");
-    el.classList.add("m-open");
-    btn(k).classList.add("active");
-    btn(k).setAttribute("aria-expanded", "true");
-  }
-  window.secogMobileOpen = open;
-  Object.keys(sheets).forEach(function (k) {
-    btn(k).addEventListener("click", function () {
-      if (document.getElementById(sheets[k]).classList.contains("m-open")) closeAll(); else open(k);
-    });
-    var close = document.createElement("button");
-    close.type = "button";
-    close.className = "m-sheet-close";
-    close.setAttribute("aria-label", "Close panel");
-    close.textContent = "\u2715";
-    close.addEventListener("click", closeAll);
-    var el = document.getElementById(sheets[k]);
-    el.insertBefore(close, el.firstChild);
-  });
-  // Tools that need the map: get the sheet out of the way.
-  ["selectModeBtn", "lassoModeBtn", "measureDistanceBtn", "measureAreaBtn"].forEach(function (id) {
-    var b = document.getElementById(id);
-    if (b) b.addEventListener("click", function () { if (mq.matches) closeAll(); });
-  });
-  var onChange = function () { if (!mq.matches) closeAll(); };
-  if (mq.addEventListener) mq.addEventListener("change", onChange); else mq.addListener(onChange);
-})();
-</script>
 </body>
 </html>
