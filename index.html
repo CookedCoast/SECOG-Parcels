@@ -1327,6 +1327,7 @@ require([
       type: "feature", defaultVisible: false, defaultOpacity: 0.75
     }
   ];
+  const ZONING_URL = "https://services6.arcgis.com/c8bwOPjaFB6olbad/arcgis/rest/services/Zoning_public_0cbc5bef4b974348a124240af384c110/FeatureServer/0";
   const TOWNS_LAYER_CONFIG = {
     key: "towns", title: "Town Boundaries",
     url: "https://services1.arcgis.com/FCaUeJ5SOVtImake/ArcGIS/rest/services/CT_Municipalities/FeatureServer/0",
@@ -1583,6 +1584,17 @@ require([
     });
     map.add(layer);
     presetLayerEntries.push({ key: "towns", title: TOWNS_LAYER_CONFIG.title, layer: layer, group: "state" });
+  })();
+  (function () { // regional zoning, colored by general category
+    const col = { Residential: "#f2d16b", Commercial: "#e4572e", Industrial: "#8e6bbf", "Mixed Use": "#f08a4b", Agricultural: "#8bc34a", Institutional: "#4c8bd6", "Open Space": "#2e8b57" };
+    const layer = new FeatureLayer({
+      url: ZONING_URL, visible: false, opacity: 0.55, popupEnabled: false, minScale: 300000,
+      renderer: { type: "unique-value", field: "Zones_Gen", defaultSymbol: { type: "simple-fill", color: "#bbbbbb", outline: { color: "#777", width: 0.5 } },
+        uniqueValueInfos: Object.keys(col).map(function (k) { return { value: k, label: k, symbol: { type: "simple-fill", color: col[k], outline: { color: "#555", width: 0.5 } } }; }) },
+      labelingInfo: [{ labelExpressionInfo: { expression: "$feature.ZONECLASS" }, minScale: 12000, symbol: { type: "text", color: "#222", haloColor: [255, 255, 255, 0.9], haloSize: 1.5, font: { size: 10, weight: "bold" } } }]
+    });
+    map.add(layer, 0);
+    presetLayerEntries.push({ key: "zoning", title: "Zoning", layer: layer, group: "state" });
   })();
   (function () { // elevation color ramp (CT ECO 2023 DEM, feet), client-side stretch
     const stops = [[34, 139, 34], [154, 205, 50], [255, 255, 153], [222, 184, 135], [160, 110, 70], [255, 255, 255]];
@@ -1940,13 +1952,7 @@ require([
   function sec(title, rows) { return card(title, "<table>" + rows + "</table>"); }
   const txt = function (s) { return String(s).replace(/[<>&]/g, function (c) { return { "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]; }); };
 
-  function zoningUrl(town) {
-    const t = (town || "").trim().toLowerCase().replace(/\b\w/g, function (c) { return c.toUpperCase(); }).replace(/\s+/g, "_");
-    if (!t) return null;
-    const known = ["Colchester","East_Lyme","Franklin","Griswold","Groton","Lebanon","Ledyard","Lisbon","Montville","New_London","North_Stonington","Norwich","Preston","Salem","Sprague","Stonington","Waterford","Windham"];
-    if (t === "Bozrah") return SEC6 + "Zoning_Bozrah/FeatureServer/0";
-    return known.indexOf(t) >= 0 ? SEC6 + t + "_Zoning/FeatureServer/0" : null;
-  }
+  function zoningUrl() { return ZONING_URL; } /* one regional layer, town-independent */
 
   // TIP project lists (CSV exports) live in the SECOG transportation repo; projects are located via CTDOT work-area geometry.
   const TIP_CSV = ["tip-2025-2028.csv", "tip-2027-2030.csv"].map(function (f) { return "https://raw.githubusercontent.com/CookedCoast/transportation/main/data/" + f; });
@@ -2394,6 +2400,11 @@ require([
     ["detailsPanePropLinks", "detailsPaneInfo", "detailsPaneIdsUses", "detailsPaneValuations", "detailsPaneStorm", "detailsPanePlan"]
   );
 
+  function zoomToFeatures(fs) { /* fit all matches; a lone parcel keeps the old 1:3000 view */
+    if (!fs.length) return;
+    if (fs.length === 1) return view.goTo({ target: fs[0].geometry, scale: 3000 });
+    return view.goTo(fs.map(function (f) { return f.geometry; })).then(function () { if (view.scale < 1500) view.scale = 1500; });
+  }
   function setActiveResults(label, rows, features) {
     activeResultsData = rows;
     activeResultsFeatures = features;
@@ -3058,7 +3069,7 @@ require([
         statusEl.textContent = result.features.length + " match(es) found.";
         const rows = result.features.map(function (f) { return buildResultsRow(f, {}); });
         setActiveResults("Search: \"" + val + "\"", rows, result.features);
-        view.goTo({ target: result.features[0].geometry, scale: 3000 });
+        zoomToFeatures(result.features);
       }).catch(function (err) {
         console.error(err);
         statusEl.textContent = "Search failed — check field names in the script.";
@@ -3094,9 +3105,7 @@ require([
           return buildResultsRow(f, camaByLink[f.attributes[FIELD_LINK]]);
         });
         setActiveResults("Search: \"" + val + "\"", rows, parcelResult.features);
-        if (parcelResult.features.length > 0) {
-          view.goTo({ target: parcelResult.features[0].geometry, scale: 3000 });
-        }
+        zoomToFeatures(parcelResult.features);
       }).catch(function (err) {
         console.error(err);
         statusEl.textContent = "Parcel lookup failed after owner match.";
