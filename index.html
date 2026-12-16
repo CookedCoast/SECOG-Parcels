@@ -795,8 +795,12 @@
     #toolRail button { flex: 0 0 62px; width: 62px; }
     .win, .win.tall { left: 0 !important; right: 0 !important; top: auto !important; bottom: 62px !important; width: auto !important; height: auto; max-height: 58vh; border-radius: 12px 12px 0 0; }
     .win.tall { height: 58vh; }
-    #sidecar { left: 6px !important; right: 6px !important; top: auto; bottom: 66px; width: auto !important; max-height: 42vh; }
-    #sidecar.min { max-height: none; } #scResize { display: none; }
+    #sidecar { left: 6px !important; right: 6px !important; top: auto; bottom: 66px; width: auto !important; height: 46vh; }
+    /* phones: the whole sheet scrolls (title bar stays put), not just the small details area under the buttons and tabs */
+    #sidecar.open { display: block; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+    #sidecar #scHead { position: sticky; top: 0; z-index: 2; }
+    #sidecar #scBody, #sidecar #parcelDetailsContent.open, #sidecar .details-pane-content { display: block; overflow: visible; }
+    #sidecar.min { height: auto; } #scResize { display: none; }
     body:has(.win.open) #sidecar { display: none !important; }
     #coordBar { display: none; }
     #bottomDock { bottom: 66px; }
@@ -1498,7 +1502,7 @@ require([
     ["tabPaneDisplay", "tabPaneTools", "tabPaneAddData"]
   );
   function switchLeftTab(tab) {
-    if (typeof showTool === "function") showTool(tab);
+    if (typeof showTool === "function" && window.innerWidth > 700) showTool(tab); /* phones: Results opens only from its rail button */
     document.getElementById(
       tab === "filters" ? "tabBtnFilters" : tab === "results" ? "tabBtnResults" : "tabBtnLayers"
     ).click();
@@ -2315,6 +2319,7 @@ require([
     sc("scSub").textContent = (a[FIELD_TOWN] || "") + " · Parcel " + (a[FIELD_PID] || "");
     sc("scStats").innerHTML = "";
     sc("sidecar").classList.add("open");
+    if (window.innerWidth <= 700) Object.keys(WINS).forEach(closeTool); /* phones: a picked parcel shows its sidecar, not a window over it */
   }
   function closeSidecar() { sc("sidecar").classList.remove("open"); sidecarFeature = null; const gp = document.getElementById("gPane"); if (gp) gp.classList.remove("open"); }
   function fillSidecarStats(feature, cama) {
