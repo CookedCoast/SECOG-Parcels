@@ -682,8 +682,9 @@
   #sidecar { width: var(--scw, 370px) !important; }
   #gPane { right: calc(var(--scw, 370px) + 24px) !important; }
   .scBtns { display: flex; gap: 2px; }
-  #scMin { width: auto; margin: 0; background: transparent; color: #fff; padding: 0 8px; font-size: 18px; box-shadow: none; }
-  #scMin:hover { background: rgba(255,255,255,.15); }
+  #scMin, #scMax { width: auto; margin: 0; background: transparent; color: #fff; padding: 0 8px; font-size: 18px; box-shadow: none; }
+  #scMin:hover, #scMax:hover { background: rgba(255,255,255,.15); }
+  #scMax { display: none; } /* phone-only: expand the sheet to the top of the map */
   #scResize { position: absolute; left: 0; top: 0; bottom: 0; width: 7px; cursor: ew-resize; z-index: 5; }
   #scResize:hover { background: rgba(18,53,91,.25); }
   #sidecar.min { bottom: auto; }
@@ -723,7 +724,7 @@
   /* ===== Atlas palette: deep navy, mid blue, green accent ===== */
   #scHead { background: #fff !important; color: var(--ink) !important; border-bottom: 1px solid var(--line); }
   #scTitle { font-size: 17px; color: var(--ink); } #scSub { color: var(--ink-soft) !important; }
-  #scClose, #scMin { color: var(--ink-soft) !important; } #scClose:hover, #scMin:hover { background: #eef1f5 !important; }
+  #scClose, #scMin, #scMax { color: var(--ink-soft) !important; } #scClose:hover, #scMin:hover, #scMax:hover { background: #eef1f5 !important; }
   #scStats { display: none !important; }
   #scActions { flex-wrap: wrap; justify-content: center; border-bottom: none; padding-bottom: 4px; }
   #scActions button { flex: 0 0 auto; padding: 7px 12px; border-radius: 8px; font-size: 12.5px; color: var(--ink); border-color: var(--line); }
@@ -801,6 +802,9 @@
     #sidecar #scHead { position: sticky; top: 0; z-index: 2; }
     #sidecar #scBody, #sidecar #parcelDetailsContent.open, #sidecar .details-pane-content { display: block; overflow: visible; }
     #sidecar.min { height: auto; } #scResize { display: none; }
+    #sidecar { z-index: 1100; } /* above the scale bar / Legend / Bookmarks dock, below the tool bar */
+    #sidecar.full { top: 54px !important; height: auto; }
+    #scMax { display: inline-block; }
     body:has(.win.open) #sidecar { display: none !important; }
     #coordBar { display: none; }
     #bottomDock { bottom: 66px; }
@@ -919,7 +923,7 @@
     <div id="gMsg"></div>
   </div>
   <div id="sidecar">
-    <div id="scHead"><div><div id="scTitle"></div><div id="scSub"></div></div><div class="scBtns"><button id="scMin" title="Minimize">–</button><button id="scClose" title="Close">✕</button></div></div>
+    <div id="scHead"><div><div id="scTitle"></div><div id="scSub"></div></div><div class="scBtns"><button id="scMax" title="Expand">▴</button><button id="scMin" title="Minimize">–</button><button id="scClose" title="Close">✕</button></div></div>
     <div id="scResize" title="Drag to resize"></div>
     <div id="scActions">
       <button id="scInfo" class="secondary"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg> Info</button>
@@ -2333,7 +2337,12 @@ require([
   }
   sc("scClose").addEventListener("click", closeSidecar);
   // sidecar: minimize / close (keeps the selection) / drag the left edge to resize
+  sc("scMax").addEventListener("click", function () {
+    const f = sc("sidecar").classList.toggle("full"); sc("sidecar").classList.remove("min"); sc("scMin").textContent = "–";
+    this.textContent = f ? "▾" : "▴"; this.title = f ? "Shrink" : "Expand";
+  });
   sc("scMin").addEventListener("click", function () {
+    sc("sidecar").classList.remove("full"); sc("scMax").textContent = "▴"; sc("scMax").title = "Expand";
     const m = sc("sidecar").classList.toggle("min"); this.textContent = m ? "▢" : "–"; this.title = m ? "Restore" : "Minimize";
   });
   sc("scResize").addEventListener("pointerdown", function (e) {
