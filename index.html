@@ -811,6 +811,7 @@
     #scActions button { padding: 7px 9px; }
   }
   .winHead { border-bottom: 3px solid var(--green); }
+  .win.min .winBody { display: none; } .win.min, .win.tall.min { height: auto; }
 
   #exportModal { position: fixed; inset: 0; z-index: 6000; background: rgba(10,42,102,.55); display: none; align-items: center; justify-content: center; }
   #exportModal.open { display: flex; }
@@ -2259,10 +2260,11 @@ require([
   Object.keys(WINS).forEach(function (name) {
     const w = document.createElement("div");
     w.className = "win" + (WINS[name].tall ? " tall" : ""); w.id = "win-" + name;
-    w.innerHTML = '<div class="winHead"><span>' + WINS[name].title + '</span><button title="Close">✕</button></div><div class="winBody"></div>';
+    w.innerHTML = '<div class="winHead"><span>' + WINS[name].title + '</span><span><button class="winMin" title="Minimize">–</button><button class="winClose" title="Close">✕</button></span></div><div class="winBody"></div>';
     w.querySelector(".winBody").appendChild(document.getElementById(WINS[name].el));
     appRootEl.appendChild(w);
-    w.querySelector("button").addEventListener("click", function () { closeTool(name); });
+    w.querySelector(".winClose").addEventListener("click", function () { closeTool(name); });
+    w.querySelector(".winMin").addEventListener("click", function () { setWinMin(w, !w.classList.contains("min")); }); // tool keeps running, only its body hides
     w.addEventListener("pointerdown", function () { w.style.zIndex = ++zTop; });
     const head = w.querySelector(".winHead");
     head.addEventListener("pointerdown", function (e) {
@@ -2293,19 +2295,26 @@ require([
       }
       w.classList.add("open");
     }
+    setWinMin(w, false);
     w.style.zIndex = ++zTop;
     syncRail();
     if (name === "print" && mkReady) updatePrintHint();
   }
+  function setWinMin(w, on) {
+    w.classList.toggle("min", on);
+    const b = w.querySelector(".winMin"); b.textContent = on ? "▢" : "–"; b.title = on ? "Restore" : "Minimize";
+  }
   function closeTool(name) {
     const w = document.getElementById("win-" + name);
+    setWinMin(w, false);
     w.classList.remove("open"); delete w.dataset.slot; w.style.left = ""; w.style.top = "";
     if (name === "markup" && mkReady) stopMarkup();
     if (name === "measure" && mkReady) clearMeasurement(); // end any live measure tool so it stops swallowing clicks
     syncRail();
   }
   function openTool(name) { // rail click: toggle just that window
-    if (document.getElementById("win-" + name).classList.contains("open")) closeTool(name); else showTool(name);
+    const w = document.getElementById("win-" + name);
+    if (w.classList.contains("open") && !w.classList.contains("min")) closeTool(name); else showTool(name); // a minimized tool restores
   }
   document.querySelectorAll("#toolRail button").forEach(function (b) {
     b.addEventListener("click", function () { openTool(b.dataset.tool); });
