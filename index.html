@@ -1026,17 +1026,18 @@
       <div class="tool-section">
         <p class="hint">Narrow the visible parcels by any combination of fields below. Leave a field blank to ignore it.</p>
         <label for="filterTown">Town</label>
-        <input id="filterTown" type="text" placeholder="e.g. Norwich" />
+        <select id="filterTown"><option value="">All towns</option><option value="Bozrah">Bozrah</option><option value="Colchester">Colchester</option><option value="East Lyme">East Lyme</option><option value="Franklin">Franklin</option><option value="Griswold">Griswold</option><option value="Groton">Groton</option><option value="Lebanon">Lebanon</option><option value="Ledyard">Ledyard</option><option value="Lisbon">Lisbon</option><option value="Montville">Montville</option><option value="New London">New London</option><option value="North Stonington">North Stonington</option><option value="Norwich">Norwich</option><option value="Preston">Preston</option><option value="Salem">Salem</option><option value="Sprague">Sprague</option><option value="Stonington">Stonington</option><option value="Waterford">Waterford</option><option value="Windham">Windham</option></select>
         <label for="filterStreet">Street name contains</label>
         <input id="filterStreet" type="text" placeholder="e.g. Main St" />
         <label for="filterOwner">Owner contains</label>
         <input id="filterOwner" type="text" placeholder="e.g. Smith" />
-        <label for="filterZone">Zoning contains</label>
-        <input id="filterZone" type="text" placeholder="e.g. R-40" />
-        <label for="filterNeighborhood">Neighborhood contains</label>
-        <input id="filterNeighborhood" type="text" placeholder="e.g. Downtown" />
-        <label for="filterPropertyType">Property type (state use) contains</label>
-        <input id="filterPropertyType" type="text" placeholder="e.g. Residential" />
+        <p class="hint" id="townListHint" hidden>Zoning, neighborhood and property type list the values used in this town.</p>
+        <label for="filterZone">Zoning</label>
+        <input id="filterZone" type="text" placeholder="contains, e.g. R-40" /><select id="filterZoneSel" hidden></select>
+        <label for="filterNeighborhood">Neighborhood</label>
+        <input id="filterNeighborhood" type="text" placeholder="contains, e.g. Downtown" /><select id="filterNeighborhoodSel" hidden></select>
+        <label for="filterPropertyType">Property type (state use)</label>
+        <input id="filterPropertyType" type="text" placeholder="contains, e.g. Residential" /><select id="filterPropertyTypeSel" hidden></select>
         <label>Assessed value ($)</label>
         <div class="btn-row">
           <input id="filterAssessedMin" type="number" placeholder="Min" />
@@ -3048,6 +3049,41 @@ require([
     });
   }
 
+  // With a town picked, Zoning / Neighborhood / Property type become dropdowns of the values that town's CAMA records use
+  // (they differ town to town). With no town they stay "contains" text boxes.
+  const TOWN_LISTS = [["filterZone", CAMA_ZONE], ["filterNeighborhood", CAMA_NEIGHBORHOOD], ["filterPropertyType", CAMA_STATE_USE_DESC]];
+  let townListToken = 0;
+  function setTownLists(town, keepText) {
+    const token = ++townListToken;
+    document.getElementById("townListHint").hidden = !town;
+    TOWN_LISTS.forEach(function (t) {
+      const inp = document.getElementById(t[0]), sel = document.getElementById(t[0] + "Sel"), field = t[1];
+      inp.hidden = !!town; sel.hidden = !town;
+      if (town && !keepText) inp.value = "";
+      sel.innerHTML = town ? '<option value="">Loading…</option>' : ""; sel.disabled = !!town;
+      if (!town) return;
+      camaTable.queryFeatures({
+        where: "property_city = '" + town.toUpperCase().replace(/'/g, "''") + "' AND " + field + " IS NOT NULL",
+        outFields: field === CAMA_ZONE ? [CAMA_ZONE, "zone_description"] : [field], returnDistinctValues: true, returnGeometry: false
+      }).then(function (r) {
+        if (token !== townListToken) return;
+        const seen = {}, opts = [];
+        r.features.forEach(function (f) {
+          const v = String(f.attributes[field]).trim(); if (!v || seen[v]) return; seen[v] = 1;
+          const d = field === CAMA_ZONE && f.attributes.zone_description ? " · " + String(f.attributes.zone_description).trim() : "";
+          opts.push([v, v + d]);
+        });
+        opts.sort(function (a, b) { return a[0].localeCompare(b[0], undefined, { numeric: true }); });
+        const attr = function (v) { return txt(v).replace(/"/g, "&quot;"); };
+        sel.innerHTML = '<option value="">Any (' + opts.length + ")</option>" + opts.map(function (o) { return '<option value="' + attr(o[0]) + '">' + txt(o[1]) + "</option>"; }).join("");
+        sel.disabled = false;
+        const typed = inp.value.trim().toLowerCase(), hit = typed && opts.filter(function (o) { return o[0].toLowerCase() === typed; })[0];
+        if (hit) { sel.value = hit[0]; inp.value = ""; } // an Ask or typed value that names an option becomes the pick
+      }).catch(function (e) { console.error(e); if (token === townListToken) { sel.hidden = true; inp.hidden = false; } });
+    });
+  }
+  document.getElementById("filterTown").addEventListener("change", function () { setTownLists(this.value, false); });
+
   document.getElementById("applyFiltersBtn").addEventListener("click", function () {
     const statusEl = document.getElementById("filterStatus");
     const esc = function (v) { return v.trim().replace(/'/g, "''"); };
@@ -3055,9 +3091,6 @@ require([
     const town = document.getElementById("filterTown").value;
     const street = document.getElementById("filterStreet").value;
     const owner = document.getElementById("filterOwner").value;
-    const zone = document.getElementById("filterZone").value;
-    const neighborhood = document.getElementById("filterNeighborhood").value;
-    const propertyType = document.getElementById("filterPropertyType").value;
     const assessedMin = document.getElementById("filterAssessedMin").value;
     const assessedMax = document.getElementById("filterAssessedMax").value;
     const acresMin = document.getElementById("filterAcresMin").value;
@@ -3068,14 +3101,16 @@ require([
     // Town lives on the parcel layer itself (Town_Name), unlike every other filter field
     // which lives on the related CAMA table — so it's applied directly to the parcel query
     // rather than folded into the CAMA where clause below.
-    const townClause = town.trim() ? (FIELD_TOWN + " LIKE '%" + esc(town) + "%'") : null;
+    const townClause = town ? (FIELD_TOWN + " = '" + esc(town) + "'") : null; // exact: "Stonington" must not match North Stonington
 
     const conditions = [];
     if (street.trim()) conditions.push(CAMA_STREET_NAME + " LIKE '%" + esc(street) + "%'");
     if (owner.trim()) conditions.push(CAMA_OWNER + " LIKE '%" + esc(owner) + "%'");
-    if (zone.trim()) conditions.push(CAMA_ZONE + " LIKE '%" + esc(zone) + "%'");
-    if (neighborhood.trim()) conditions.push(CAMA_NEIGHBORHOOD + " LIKE '%" + esc(neighborhood) + "%'");
-    if (propertyType.trim()) conditions.push(CAMA_STATE_USE_DESC + " LIKE '%" + esc(propertyType) + "%'");
+    TOWN_LISTS.forEach(function (t) { // a dropdown pick is an exact match; typed text is "contains"
+      const sel = document.getElementById(t[0] + "Sel"), typed = document.getElementById(t[0]).value;
+      if (!sel.hidden && sel.value) conditions.push(t[1] + " = '" + sel.value.replace(/'/g, "''") + "'");
+      else if (typed.trim()) conditions.push(t[1] + " LIKE '%" + esc(typed) + "%'");
+    });
     if (assessedMin !== "") conditions.push(CAMA_ASSESSED + " >= " + Number(assessedMin));
     if (assessedMax !== "") conditions.push(CAMA_ASSESSED + " <= " + Number(assessedMax));
     if (acresMin !== "") conditions.push(CAMA_LAND_ACRES + " >= " + Number(acresMin));
@@ -3109,6 +3144,7 @@ require([
       return;
     }
 
+    if (town) conditions.push("property_city = '" + esc(town).toUpperCase() + "'"); // keep the CAMA match inside the town, so the 5,000 cap can't cut it short
     const where = conditions.join(" AND ");
     statusEl.textContent = "Applying filters…";
 
@@ -3163,6 +3199,7 @@ require([
      "filterSalePriceMin", "filterSalePriceMax"].forEach(function (id) {
       document.getElementById(id).value = "";
     });
+    setTownLists("", false);
     filterHighlightLayer.removeAll();
     document.getElementById("filterStatus").textContent = "Filters cleared.";
   });
@@ -3951,6 +3988,7 @@ require([
     set("filterAssessedMin", f.assessedMin); set("filterAssessedMax", f.assessedMax);
     set("filterAcresMin", f.acresMin); set("filterAcresMax", f.acresMax);
     set("filterSalePriceMin", f.saleMin); set("filterSalePriceMax", f.saleMax);
+    setTownLists(f.town || "", true);
     st.innerHTML = "<b>Searching for:</b> " + r.notes.map(txt).join(" · ") + "<br><span style='color:#666'>Edit in Filters to refine.</span>";
     st.classList.add("on");
     document.getElementById("applyFiltersBtn").click();
