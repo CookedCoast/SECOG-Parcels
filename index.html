@@ -753,9 +753,14 @@
   .seg button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
   .areaVal { display:flex; justify-content:space-between; align-items:center; background:#f6f8fb; border-radius:8px; padding:10px 12px; font:600 16px monospace; margin-top:6px; } .areaVal button { margin:0; }
   .pStatsL { display:flex; gap:8px; margin:8px 0; } .pStatsL div { flex:1; background:#f6f8fb; border-radius:8px; text-align:center; padding:8px 2px; } .pStatsL span { display:block; font-size:10.5px; color:#5c6675; } .pStatsL b { font-size:15px; }
+  .saleRow { display:flex; justify-content:space-between; gap:8px; padding:8px 2px; border-bottom:1px solid var(--line); cursor:pointer; font-size:12.5px; }
+  .saleRow:hover { background:var(--accent-soft); } .saleRow small { display:block; color:var(--ink-soft); font-size:11.5px; } .saleRow .r { text-align:right; white-space:nowrap; }
+  .saleRow i, .saleKey i { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; vertical-align:0; }
+  .saleKey { display:flex; flex-wrap:wrap; gap:10px; font-size:11px; color:var(--ink-soft); margin:4px 0 6px; }
+  .saleList { margin-bottom:8px; }
   .elevRamp { height:10px; border-radius:5px; margin-top:8px; background:linear-gradient(90deg,rgb(59,130,246),rgb(34,197,94),rgb(234,179,8),rgb(249,115,22)); }
   .elevLbl { display:flex; justify-content:space-between; font-size:11px; color:#5c6675; margin-bottom:6px; }
-  #detailsPaneInfo .seg { gap:4px; margin:6px 0; } #detailsPaneInfo .seg button { width:auto; flex:none; padding:3px 9px; font-size:11px; }
+  #detailsPaneInfo .seg, #detailsPaneSales .seg { gap:4px; margin:6px 0; } #detailsPaneInfo .seg button, #detailsPaneSales .seg button { width:auto; flex:none; padding:3px 9px; font-size:11px; }
   #detailsPaneInfo .areaVal { padding:6px 10px; font-size:15px; white-space:nowrap; } #detailsPaneInfo .areaVal button { width:auto; padding:2px 8px; font-size:14px; }
   .details-pane .dcardBody tr.totRow td, .details-pane .dcardBody tr.totRow td.label { color:var(--blue); font-weight:800; } .details-pane .dcardBody tr.totRow td.label { padding-left:22px; }
   img.splash-logo { display: block; width: 210px; max-width: 70%; height: auto; margin: 0 auto 18px; border-radius: 0; background: none; }
@@ -1028,6 +1033,7 @@
               <button id="tabBtnInfo" style="display:none">Info</button>
               <button id="tabBtnIdsUses" style="display:none">IDs &amp; Uses</button>
               <button id="tabBtnValuations">Values</button>
+              <button id="tabBtnSales">Sales</button>
               <button id="tabBtnStorm">Stormwater</button>
               <button id="tabBtnPlan">Planning</button>
             </div>
@@ -1036,6 +1042,7 @@
               <div id="detailsPaneInfo" class="details-pane"></div>
               <div id="detailsPaneIdsUses" class="details-pane"></div>
               <div id="detailsPaneValuations" class="details-pane"></div>
+              <div id="detailsPaneSales" class="details-pane"></div>
               <div id="detailsPaneStorm" class="details-pane"></div>
               <div id="detailsPanePlan" class="details-pane"></div>
             </div>
@@ -1935,6 +1942,7 @@ require([
     if (oid === null || oid === undefined) return;
     loadEnvPlanning(feature);
     loadInfo(feature);
+    if (document.getElementById("tabBtnSales").classList.contains("active")) loadSales(feature); else clearSales();
 
     parcelLayerRef.queryRelatedFeatures({
       objectIds: [oid],
@@ -2239,6 +2247,134 @@ require([
     }
   }
 
+  // ================= RECENT SALES TAB =================
+  // CAMA keeps each parcel's LAST sale only (plus the prior one). Usability codes differ by town:
+  // qualified Q/U; validity_code "NU-xx" = non-usable; Groton's numeric codes, where "0" = usable sale;
+  // "I"/"V" are vacant/improved flags, not validity. Towns with neither field get a price-vs-appraisal screen.
+  const SALES_FIELDS = [CAMA_SALE_PRICE, CAMA_SALE_DATE, "qualified", "validity_code", CAMA_LIVING_AREA, CAMA_BEDROOMS,
+    "number_of_baths", "number_of_half_baths", "appraised_total", "state_use", CAMA_STATE_USE_DESC];
+  const salesLayer = new GraphicsLayer({ title: "Recent sales", listMode: "hide" });
+  map.add(salesLayer);
+  const salesOpt = { r: 0.5, mo: 12, same: true };
+  let salesToken = 0, salesFor = null;
+  function saleDate(s) { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s || ""); return m ? new Date(+m[3], m[1] - 1, +m[2]) : null; }
+  function isMarketSale(c) {
+    const v = c.validity_code, q = c.qualified;
+    if (!(c.sale_price >= 10000) || q === "U") return false;
+    if (v != null && v !== "I" && v !== "V" && v !== "0") return false; // NU-xx, and Groton codes other than 0
+    if (q == null && v == null) { const r = c.sale_price / c.appraised_total; return c.appraised_total > 0 && r > 0.5 && r < 2; }
+    return true;
+  }
+  const sameUse = function (c, s) { if (!s.state_use && !s[CAMA_STATE_USE_DESC]) return true; return s.state_use ? c.state_use === s.state_use : c[CAMA_STATE_USE_DESC] === s[CAMA_STATE_USE_DESC]; };
+  const median = function (a) { if (!a.length) return null; const s = a.slice().sort(function (x, y) { return x - y; }), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+  const milesBetween = function (p, q) { // haversine; planar Web Mercator distance is ~30% long at CT latitudes
+    const d = Math.PI / 180, a = Math.sin((q.latitude - p.latitude) * d / 2) ** 2 + Math.cos(p.latitude * d) * Math.cos(q.latitude * d) * Math.sin((q.longitude - p.longitude) * d / 2) ** 2;
+    return 2 * 3958.8 * Math.asin(Math.sqrt(a));
+  };
+  function salesControls() {
+    const seg = function (key, vals, labels) { return '<div class="seg" data-k="' + key + '">' + vals.map(function (v, i) {
+      return '<button data-v="' + v + '" class="' + (v === salesOpt[key] ? "on" : "") + '">' + labels[i] + "</button>"; }).join("") + "</div>"; };
+    return card("Recent Sales Nearby", seg("r", [0.25, 0.5, 1, 2], ["¼ mi", "½ mi", "1 mi", "2 mi"]) + seg("mo", [6, 12, 24], ["6 mo", "12 mo", "24 mo"]) +
+      '<label class="tgl"><input type="checkbox" id="salesSame"' + (salesOpt.same ? " checked" : "") + "> Same property type only</label>");
+  }
+  function wireSalesControls(el) {
+    el.querySelectorAll(".seg[data-k] button").forEach(function (b) {
+      b.addEventListener("click", function () { salesOpt[b.parentNode.dataset.k] = Number(b.dataset.v); loadSales(salesFor); });
+    });
+    el.querySelector("#salesSame").addEventListener("change", function () { salesOpt.same = this.checked; loadSales(salesFor); });
+  }
+  async function loadSales(feature) {
+    const el = document.getElementById("detailsPaneSales"), oid = feature.attributes.OBJECTID, token = ++salesToken;
+    salesFor = feature; salesLayer.removeAll();
+    el.innerHTML = salesControls() + '<div class="loading">Finding sales…</div>';
+    wireSalesControls(el);
+    try {
+      const sq = await Promise.all([
+        parcelLayerRef.queryFeatures({ objectIds: [oid], returnGeometry: true, outSpatialReference: { wkid: 102100 }, outFields: ["OBJECTID"] }),
+        parcelLayerRef.queryRelatedFeatures({ objectIds: [oid], relationshipId: CAMA_RELATIONSHIP_ID, outFields: ["state_use", CAMA_STATE_USE_DESC] })
+      ]);
+      const subj = sq[0].features[0].geometry, sb = sq[1][oid], subjCama = sb && sb.features[0] ? sb.features[0].attributes : {};
+      const now = new Date(), since = new Date(now); since.setMonth(since.getMonth() - salesOpt.mo);
+      const yrs = []; for (let y = since.getFullYear(); y <= now.getFullYear(); y++) yrs.push("sale_date LIKE '%/" + y + "%'");
+      const where = "(" + yrs.join(" OR ") + ") AND sale_price >= 10000"; // sale_date is text, so filter by year here and by exact date below
+      const buf = geometryEngine.geodesicBuffer(geometryEngine.simplify(subj), salesOpt.r, "miles");
+      const ids = (await parcelLayerRef.queryObjectIds({ geometry: buf, spatialRelationship: "intersects" })) || [];
+      if (token !== salesToken) return;
+      const chunks = []; for (let i = 0; i < ids.length; i += 400) chunks.push(ids.slice(i, i + 400));
+      const rel = await Promise.all(chunks.map(function (ch) {
+        return parcelLayerRef.queryRelatedFeatures({ objectIds: ch, relationshipId: CAMA_RELATIONSHIP_ID, where: where, outFields: SALES_FIELDS });
+      }));
+      if (token !== salesToken) return;
+      let hits = [];
+      rel.forEach(function (r) { Object.keys(r).forEach(function (k) {
+        const f = r[k].features[0]; if (!f) return;
+        const c = f.attributes, d = saleDate(c[CAMA_SALE_DATE]);
+        if (d && d >= since && d <= now && isMarketSale(c) && (!salesOpt.same || sameUse(c, subjCama))) hits.push({ oid: Number(k), c: c, d: d });
+      }); });
+      hits.sort(function (a, b) { return b.d - a.d; });
+      hits = hits.slice(0, 300); // shortcut: newest 300 only, enough for a 2 mi / 24 mo view in the densest town
+      const geo = {};
+      const gChunks = []; for (let i = 0; i < hits.length; i += 400) gChunks.push(hits.slice(i, i + 400).map(function (h) { return h.oid; }));
+      (await Promise.all(gChunks.map(function (ch) {
+        return parcelLayerRef.queryFeatures({ objectIds: ch, returnGeometry: true, outSpatialReference: { wkid: 102100 }, outFields: ["OBJECTID", FIELD_PID, FIELD_LOC, FIELD_TOWN] });
+      }))).forEach(function (r) { r.features.forEach(function (f) { geo[f.attributes.OBJECTID] = f; }); });
+      if (token !== salesToken) return;
+      const sc0 = subj.centroid;
+      const rows = hits.filter(function (h) { return geo[h.oid]; }).map(function (h) {
+        const f = geo[h.oid], c = h.c, sf = Number(c[CAMA_LIVING_AREA]) || 0, pt = f.geometry.centroid;
+        return { oid: h.oid, pid: f.attributes[FIELD_PID], loc: titleCase(f.attributes[FIELD_LOC] || ""), town: titleCase(f.attributes[FIELD_TOWN] || ""),
+          d: h.d, price: c[CAMA_SALE_PRICE], sf: sf, ppsf: sf > 0 ? c[CAMA_SALE_PRICE] / sf : null,
+          ratio: c.appraised_total > 0 ? c[CAMA_SALE_PRICE] / c.appraised_total : null,
+          beds: Number(c[CAMA_BEDROOMS]) || 0, baths: (Number(c.number_of_baths) || 0) + (Number(c.number_of_half_baths) || 0) / 2,
+          use: c[CAMA_STATE_USE_DESC] || "", dist: milesBetween(sc0, pt), pt: pt, self: h.oid === oid };
+      });
+      drawSales(el, rows);
+    } catch (e) {
+      console.error(e);
+      if (token === salesToken) el.innerHTML = salesControls() + '<div class="none">Could not load sales.</div>';
+      if (token === salesToken) wireSalesControls(el);
+    }
+  }
+  function drawSales(el, rows) {
+    const pp = rows.filter(function (r) { return r.ppsf; }).map(function (r) { return r.ppsf; }).sort(function (a, b) { return a - b; });
+    const cut1 = pp[Math.floor(pp.length / 3)], cut2 = pp[Math.floor(pp.length * 2 / 3)];
+    const COL = ["#2563eb", "#eab308", "#dc2626"], dotColor = function (r) { return r.ppsf == null ? "#8a94a3" : r.ppsf < cut1 ? COL[0] : r.ppsf < cut2 ? COL[1] : COL[2]; };
+    const medP = median(rows.map(function (r) { return r.price; })), medPP = median(pp), medR = median(rows.filter(function (r) { return r.ratio; }).map(function (r) { return r.ratio; }));
+    const usd0 = function (v) { return v == null ? "—" : "$" + Math.round(v).toLocaleString(); };
+    const where = (salesOpt.r === 0.25 ? "¼" : salesOpt.r === 0.5 ? "½" : salesOpt.r) + " mi · last " + salesOpt.mo + " months" + (salesOpt.same ? " · same type" : "");
+    let html = salesControls() +
+      '<div class="pStatsL"><div><span>SALES</span><b>' + rows.length + "</b></div><div><span>MEDIAN PRICE</span><b>" + usd0(medP) + "</b></div>" +
+      "<div><span>MEDIAN $/SQ FT</span><b>" + usd0(medPP) + "</b></div><div><span>SALE / APPRAISED</span><b>" + (medR ? Math.round(medR * 100) + "%" : "—") + "</b></div></div>";
+    if (!rows.length) html += '<div class="none">No qualified sales within ' + txt(where) + ".</div>";
+    else {
+      if (pp.length >= 3) html += '<div class="saleKey"><span><i style="background:' + COL[0] + '"></i>under ' + usd0(cut1) + '/sf</span><span><i style="background:' + COL[1] + '"></i>' + usd0(cut1) + "–" + usd0(cut2) +
+        '</span><span><i style="background:' + COL[2] + '"></i>over ' + usd0(cut2) + "/sf</span></div>";
+      html += '<div class="saleList">' + rows.map(function (r, i) {
+        const facts = [r.d.toLocaleDateString(), r.beds ? r.beds + " bd" : "", r.baths ? r.baths + " ba" : "", r.sf ? r.sf.toLocaleString() + " sf" : ""].filter(Boolean).join(" · ");
+        return '<div class="saleRow" data-i="' + i + '"><div><b><i style="background:' + dotColor(r) + '"></i>' + txt(r.loc || "—") + (r.self ? " (this parcel)" : "") + "</b><small>" + txt(r.town) + " · " + txt(facts) + "</small><small>" + txt(r.use) + "</small></div>" +
+          '<div class="r"><b>' + usd0(r.price) + "</b><small>" + (r.ppsf ? usd0(r.ppsf) + "/sf" : "") + "</small><small>" + r.dist.toFixed(2) + " mi</small></div></div>";
+      }).join("") + "</div>" + '<button class="secondary" id="salesCsv">Export sales (CSV)</button>';
+    }
+    html += SRC("Town assessor (CAMA) sales, " + txt(where) + ". Shows each parcel's most recent sale only. Non-arm's-length sales are removed using the town's codes; towns without codes are screened by sale price vs. appraisal. Screening information, not an appraisal.");
+    el.innerHTML = html;
+    wireSalesControls(el);
+    rows.forEach(function (r) {
+      salesLayer.add(new Graphic({ geometry: r.pt, attributes: { i: rows.indexOf(r) },
+        symbol: { type: "simple-marker", size: r.self ? 12 : 9, color: dotColor(r), outline: { color: "#fff", width: 1.5 } } }));
+    });
+    el.querySelectorAll(".saleRow").forEach(function (rowEl) {
+      rowEl.addEventListener("click", function () { view.goTo({ target: rows[Number(rowEl.dataset.i)].pt, scale: 2500 }); });
+    });
+    const csv = el.querySelector("#salesCsv");
+    if (csv) csv.addEventListener("click", function () {
+      exportDataToCsv(rows.map(function (r) { return { "Parcel ID": r.pid, "Location": r.loc, "Town": r.town, "Sale Date": r.d.toLocaleDateString(), "Sale Price": r.price,
+        "Living Area (sf)": r.sf || "", "Price per sf": r.ppsf ? Math.round(r.ppsf) : "", "Beds": r.beds || "", "Baths": r.baths || "",
+        "Property Type": r.use, "Sale / Appraised": r.ratio ? r.ratio.toFixed(2) : "", "Distance (mi)": r.dist.toFixed(2) }; }), "recent-sales");
+    });
+  }
+  function clearSales() { ++salesToken; salesFor = null; salesLayer.removeAll(); document.getElementById("detailsPaneSales").innerHTML = ""; }
+  document.getElementById("tabBtnSales").addEventListener("click", function () { if (sidecarFeature && salesFor !== sidecarFeature) loadSales(sidecarFeature); });
+
   // ================= ATLAS-STYLE LAYOUT: tool rail, sidecar, table view =================
   document.getElementById("scBody").appendChild(document.getElementById("parcelDetailsContent"));
   // Every tool strip button owns its own floating window (draggable, independently open/closed).
@@ -2436,13 +2572,14 @@ require([
     document.getElementById("detailsPaneInfo").innerHTML = "";
     document.getElementById("detailsPaneIdsUses").innerHTML = "";
     document.getElementById("detailsPaneValuations").innerHTML = "";
+    clearSales();
     document.getElementById("detailsPaneStorm").innerHTML = "";
     document.getElementById("detailsPanePlan").innerHTML = "";
   }
 
   wireTabs(
-    ["tabBtnPropLinks", "tabBtnInfo", "tabBtnIdsUses", "tabBtnValuations", "tabBtnStorm", "tabBtnPlan"],
-    ["detailsPanePropLinks", "detailsPaneInfo", "detailsPaneIdsUses", "detailsPaneValuations", "detailsPaneStorm", "detailsPanePlan"]
+    ["tabBtnPropLinks", "tabBtnInfo", "tabBtnIdsUses", "tabBtnValuations", "tabBtnSales", "tabBtnStorm", "tabBtnPlan"],
+    ["detailsPanePropLinks", "detailsPaneInfo", "detailsPaneIdsUses", "detailsPaneValuations", "detailsPaneSales", "detailsPaneStorm", "detailsPanePlan"]
   );
 
   function zoomToFeatures(fs) { /* fit all matches; a lone parcel keeps the old 1:3000 view */
