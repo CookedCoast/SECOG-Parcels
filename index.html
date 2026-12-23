@@ -771,6 +771,8 @@
   .saleRow i, .saleKey i { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; vertical-align:0; }
   .saleKey { display:flex; flex-wrap:wrap; gap:10px; font-size:11px; color:var(--ink-soft); margin:4px 0 6px; }
   .saleList { margin-bottom:8px; }
+  .subjRow { background:#e8eff8; border-left:4px solid var(--navy); border-radius:6px; padding:8px 8px 8px 6px; margin:4px 0 6px; } .subjRow:hover { background:#dce7f5; }
+  .compNum.subjMark { width:12px; height:12px; border-radius:2px; transform:rotate(45deg); margin:0 9px 0 3px; }
   .compNum { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%; background:var(--navy); color:#fff; font-size:10.5px; margin-right:6px; }
   /* sidecar tabs keep their size and scroll sideways when the panel is narrow; arrows appear only when there is more to see */
   .tabScroller { position: relative; margin: 0 0 10px; border-bottom: 1px solid var(--line); } /* no negative margin: the panel clips anything past its padding */
@@ -2402,7 +2404,7 @@ require([
         d: h.d, price: c[CAMA_SALE_PRICE], ppsf: x.sf > 0 ? c[CAMA_SALE_PRICE] / x.sf : null, ratio: x.appraised > 0 ? c[CAMA_SALE_PRICE] / x.appraised : null,
         dist: milesBetween(sc0, pt), pt: pt, self: h.oid === oid });
     });
-    return { subject: camaFacts(subjCama), rows: rows, through: now };
+    return { subject: Object.assign(camaFacts(subjCama), { pt: sc0, salePrice: subjCama[CAMA_SALE_PRICE], saleD: saleDate(subjCama[CAMA_SALE_DATE]) }), rows: rows, through: now };
   }
   async function loadSales(feature) {
     const el = document.getElementById("detailsPaneSales"), token = ++salesToken;
@@ -2411,14 +2413,14 @@ require([
     wireSalesControls(el);
     try {
       const res = await findSales(feature.attributes.OBJECTID, salesOpt, function () { return token !== salesToken; });
-      if (res && token === salesToken) drawSales(el, res.rows, res.through);
+      if (res && token === salesToken) drawSales(el, res.rows, res.through, res.subject);
     } catch (e) {
       console.error(e);
       if (token === salesToken) el.innerHTML = salesControls() + '<div class="none">Could not load sales.</div>';
       if (token === salesToken) wireSalesControls(el);
     }
   }
-  function drawSales(el, rows, through) {
+  function drawSales(el, rows, through, s) { // s: the selected parcel, shown first as a shaded reference row
     const pp = rows.filter(function (r) { return r.ppsf; }).map(function (r) { return r.ppsf; }).sort(function (a, b) { return a - b; });
     const cut1 = pp[Math.floor(pp.length / 3)], cut2 = pp[Math.floor(pp.length * 2 / 3)];
     const COL = ["#2563eb", "#eab308", "#dc2626"], dotColor = function (r) { return r.ppsf == null ? "#8a94a3" : r.ppsf < cut1 ? COL[0] : r.ppsf < cut2 ? COL[1] : COL[2]; };
@@ -2429,6 +2431,12 @@ require([
     let html = salesControls() + throughNote(through) +
       '<div class="pStatsL"><div><span>SALES</span><b>' + rows.length + "</b></div><div><span>MEDIAN PRICE</span><b>" + usd0(medP) + "</b></div>" +
       "<div><span>MEDIAN $/SQ FT</span><b>" + usd0(medPP) + "</b></div><div><span>SALE / APPRAISED</span><b>" + (medR ? Math.round(medR * 100) + "%" : "—") + "</b></div></div>";
+    if (s && salesFor) {
+      const a = salesFor.attributes, facts = [s.sf ? s.sf.toLocaleString() + " sf" : "", s.beds ? s.beds + " bd" : "", s.baths ? s.baths + " ba" : "", s.yr ? "built " + s.yr : ""].filter(Boolean).join(" · ");
+      html += '<div class="saleRow subjRow" data-subj="1"><div><b><span class="compNum subjMark"></span>' + txt(titleCase(a[FIELD_LOC] || "—")) + "</b><small>" + txt(titleCase(a[FIELD_TOWN] || "")) +
+        (facts ? " · " + txt(facts) : "") + "</small><small>" + (s.salePrice > 0 && s.saleD ? "Last sale " + s.saleD.toLocaleDateString() + " · " + usd0(s.salePrice) : "No sale price on file") + "</small></div>" +
+        '<div class="r"><b>' + usd0(s.appraised || null) + "</b><small>appraised</small><small>" + (s.appraised && s.sf ? usd0(s.appraised / s.sf) + "/sf" : "") + "</small></div></div>";
+    }
     if (!rows.length) html += '<div class="none">No qualified sales within ' + txt(where) + ".</div>";
     else {
       if (pp.length >= 3) html += '<div class="saleKey"><span><i style="background:' + COL[0] + '"></i>under ' + usd0(cut1) + '/sf</span><span><i style="background:' + COL[1] + '"></i>' + usd0(cut1) + "–" + usd0(cut2) +
@@ -2446,8 +2454,9 @@ require([
       salesLayer.add(new Graphic({ geometry: r.pt, symbol: { type: "simple-marker", size: 18, color: dotColor(r), outline: { color: r.self ? "#0a2a66" : "#fff", width: 2 }, yoffset: 16 } }));
       salesLayer.add(new Graphic({ geometry: r.pt, symbol: { type: "text", text: String(i + 1), color: numInk(r), yoffset: 12, font: { size: 10, weight: "bold" } } }));
     });
+    if (s && s.pt) salesLayer.add(new Graphic({ geometry: s.pt, symbol: { type: "simple-marker", style: "diamond", size: 20, color: "#0a2a66", outline: { color: "#fff", width: 2 }, yoffset: 16 } }));
     el.querySelectorAll(".saleRow").forEach(function (rowEl) {
-      rowEl.addEventListener("click", function () { view.goTo({ target: rows[Number(rowEl.dataset.i)].pt, scale: 2500 }); });
+      rowEl.addEventListener("click", function () { view.goTo({ target: rowEl.dataset.subj ? s.pt : rows[Number(rowEl.dataset.i)].pt, scale: 2500 }); });
     });
     const csv = el.querySelector("#salesCsv");
     if (csv) csv.addEventListener("click", function () {
