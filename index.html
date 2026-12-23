@@ -732,6 +732,8 @@
   .bmTile { background: #fff !important; color: var(--ink) !important; border: 2px solid var(--line); padding: 0 !important; margin: 0 !important; overflow: hidden; text-align: center; border-radius: 8px; }
   .bmTile img { display: block; width: 100%; height: 80px; object-fit: cover; background: #dde3ea; }
   .bmTile span { display: block; font-size: 11px; font-weight: 600; padding: 4px 2px; }
+  .bmSub { display: none; margin-top: 8px; } .bmSub.show { display: block; } .bmSub label { margin-bottom: 4px; } .bmSub select { margin-bottom: 0; }
+  #swipeWith { flex: 2 1 0 !important; width: auto; margin-bottom: 8px; } #swipeBtn { flex: 1 1 0 !important; width: auto; }
   .bmTile.active { border-color: var(--navy); box-shadow: 0 0 0 2px var(--navy); }
 
   /* ===== Atlas palette: deep navy, mid blue, green accent ===== */
@@ -1209,13 +1211,32 @@
           <option value="topo-vector">Topographic</option>
           <option value="satellite">Satellite (imagery)</option>
           <option value="streets-navigation-vector" selected>Streets (navigation)</option>
+          <option value="gray-vector">Light gray</option>
+          <option value="ct-2023">CT aerials 2023 (3 in)</option>
+          <option value="ct-2019">CT aerials 2019 (6 in)</option>
+          <option value="ct-2016">CT aerials 2016</option>
+          <option value="ct-2012">CT aerials 2012</option>
+          <option value="ct-1934">CT aerials 1934</option>
+          <option value="ct-relief">Lidar shaded relief (2023 DEM)</option>
+          <option value="ct-hillshade">Lidar hillshade (2023 DEM)</option>
         </select>
         <div id="bmGallery">
           <button class="bmTile" data-bm="hybrid"><img alt="" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/11/767/614" onerror="this.style.visibility='hidden'" /><span>Satellite + labels</span></button>
           <button class="bmTile" data-bm="topo-vector"><img alt="" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/10/383/307" onerror="this.style.visibility='hidden'" /><span>Topographic</span></button>
           <button class="bmTile" data-bm="satellite"><img alt="" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/10/383/307" onerror="this.style.visibility='hidden'" /><span>Satellite (imagery)</span></button>
           <button class="bmTile" data-bm="streets-navigation-vector"><img alt="" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/10/383/307" onerror="this.style.visibility='hidden'" /><span>Streets (navigation)</span></button>
+          <button class="bmTile" data-bm="ct-2023" data-fam="ct-aer"><img alt="" src="https://cteco.uconn.edu/ctraster/rest/services/images/Ortho_2023_tiled/ImageServer/tile/16/24445/19648" onerror="this.style.visibility='hidden'" /><span>CT aerials</span></button>
+          <button class="bmTile" data-bm="ct-relief" data-fam="ct-lidar"><img alt="" src="https://cteco.uconn.edu/ctraster/rest/services/elevation/ShadedRelief/ImageServer/exportImage?bbox=-8025000,5089000,-8016000,5096000&amp;bboxSR=3857&amp;imageSR=3857&amp;size=200,160&amp;format=jpg&amp;f=image" onerror="this.style.visibility='hidden'" /><span>Lidar terrain</span></button>
+          <button class="bmTile" data-bm="gray-vector"><img alt="" src="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/10/383/307" onerror="this.style.visibility='hidden'" /><span>Light gray</span></button>
         </div>
+        <div id="bmAerRow" class="bmSub"><label for="bmAerYear">Aerial year</label><select id="bmAerYear">
+          <option value="ct-2023">2023 · 3 inch</option><option value="ct-2019">2019 · 6 inch</option><option value="ct-2016">2016</option><option value="ct-2012">2012</option><option value="ct-1934">1934 (historic)</option></select></div>
+        <div id="bmLidarRow" class="bmSub"><label for="bmLidarStyle">Lidar style</label><select id="bmLidarStyle">
+          <option value="ct-relief">Shaded relief (colored DEM)</option><option value="ct-hillshade">Hillshade</option></select></div>
+        <p class="hint" style="margin-top:8px">CT aerials and lidar: CT ECO / CT GIS Office. 2023 aerials are leaf-off, spring 2023.</p>
+        <h2 style="margin-top:14px">Compare (swipe)</h2>
+        <p class="hint">Left side: the basemap above. Right side: the one chosen here. Drag the divider.</p>
+        <div class="btn-row"><select id="swipeWith"></select><button id="swipeBtn" class="secondary" type="button">Swipe</button></div>
       </div>
     </div>
 
@@ -1332,10 +1353,14 @@ require([
   "esri/core/reactiveUtils",
   "esri/Graphic",
   "esri/geometry/support/jsonUtils",
-  "esri/portal/Portal"
+  "esri/portal/Portal",
+  "esri/Basemap",
+  "esri/widgets/Swipe",
+  "esri/layers/WebTileLayer",
+  "esri/layers/support/TileInfo"
 ], function (
   esriConfig, Map, MapView, FeatureLayer, GraphicsLayer, MapImageLayer, TileLayer, ImageryLayer, geometryEngine,
-  DistanceMeasurement2D, AreaMeasurement2D, Legend, Bookmarks, ScaleBar, SketchViewModel, reactiveUtils, Graphic, geometryJsonUtils, Portal
+  DistanceMeasurement2D, AreaMeasurement2D, Legend, Bookmarks, ScaleBar, SketchViewModel, reactiveUtils, Graphic, geometryJsonUtils, Portal, Basemap, Swipe, WebTileLayer, TileInfo
 ) {
 
   // The parameter above named "Map" is the esri/Map module, which shadows the native
@@ -1522,10 +1547,71 @@ require([
   });
 
   // ---- Basemap switcher ----
+  // Extra basemaps: CT ECO statewide aerials by year and 2023 lidar terrain; Esri ids pass straight through.
+  const CTECO = "https://cteco.uconn.edu/ctraster/rest/services/";
+  const CT_BASEMAPS = {
+    // maxLevel: deepest cached level per the service's tileInfo (deeper zooms stretch the last level)
+    "ct-2023": { url: CTECO + "images/Ortho_2023_tiled/ImageServer", maxLevel: 23, labels: true },
+    "ct-2019": { url: CTECO + "images/Ortho_2019_tiled/ImageServer", maxLevel: 23, labels: true },
+    "ct-2016": { url: CTECO + "images/Ortho_2016_tiled/ImageServer", maxLevel: 20, labels: true },
+    "ct-2012": { url: CTECO + "images/Ortho_2012_tiled/ImageServer", maxLevel: 19, labels: true },
+    "ct-1934": { url: CTECO + "images/Historic_1934/ImageServer", labels: true },
+    "ct-relief": { url: CTECO + "elevation/ShadedRelief/ImageServer", labels: true },
+    "ct-hillshade": { url: CTECO + "elevation/Hillshade/ImageServer", labels: true }
+  };
+  const famOf = function (id) { return /^ct-\d/.test(id) ? "ct-aer" : /^ct-(relief|hillshade)$/.test(id) ? "ct-lidar" : id; };
+  const hybridForLabels = Basemap.fromId("hybrid"); // its road and place labels go on top of the CT layers
+  function ctLayer(id) {
+    const c = CT_BASEMAPS[id], opts = { url: c.url, copyright: "CT ECO, CT GIS Office", legendEnabled: false, listMode: "hide" };
+    // cached image services: read their standard Web Mercator tiles directly (TileLayer refuses ImageServer URLs)
+    if (c.maxLevel != null) return new WebTileLayer({ urlTemplate: c.url + "/tile/{level}/{row}/{col}", copyright: opts.copyright, legendEnabled: false, listMode: "hide",
+      tileInfo: TileInfo.create({ spatialReference: { wkid: 102100 }, numLODs: c.maxLevel + 1 }) });
+    return new ImageryLayer(Object.assign({ format: "jpgpng" }, opts));
+  }
+  function basemapFor(id) {
+    if (!CT_BASEMAPS[id]) return id;
+    const b = new Basemap({ id: id, title: document.querySelector('#basemapSelect option[value="' + id + '"]').textContent, baseLayers: [ctLayer(id)] });
+    if (CT_BASEMAPS[id].labels) hybridForLabels.load().then(function () { b.referenceLayers.addMany(hybridForLabels.referenceLayers.map(function (l) { return l.clone(); }).toArray()); }).catch(console.error);
+    return b;
+  }
   document.getElementById("basemapSelect").addEventListener("change", function () {
-    map.basemap = this.value;
-    document.querySelectorAll(".bmTile").forEach(function (t) { t.classList.toggle("active", t.dataset.bm === this.value); }, this);
+    const v = this.value;
+    map.basemap = basemapFor(v);
+    document.querySelectorAll(".bmTile").forEach(function (t) { t.classList.toggle("active", (t.dataset.fam || t.dataset.bm) === famOf(v)); });
+    document.getElementById("bmAerRow").classList.toggle("show", famOf(v) === "ct-aer");
+    document.getElementById("bmLidarRow").classList.toggle("show", famOf(v) === "ct-lidar");
+    if (famOf(v) === "ct-aer") document.getElementById("bmAerYear").value = v;
+    if (famOf(v) === "ct-lidar") document.getElementById("bmLidarStyle").value = v;
   });
+  ["bmAerYear", "bmLidarStyle"].forEach(function (id) {
+    document.getElementById(id).addEventListener("change", function () { const sel = document.getElementById("basemapSelect"); sel.value = this.value; sel.dispatchEvent(new Event("change")); });
+  });
+
+  // Swipe: the chosen basemap's layers go just above the basemap and are clipped to the right of the divider,
+  // so the current basemap shows on the left.
+  const swipeSel = document.getElementById("swipeWith"), swipeBtn = document.getElementById("swipeBtn");
+  swipeSel.innerHTML = document.getElementById("basemapSelect").innerHTML;
+  swipeSel.value = "ct-2019";
+  let swipeWidget = null, swipeLayers = [];
+  function stopSwipe() {
+    if (swipeWidget) { view.ui.remove(swipeWidget); swipeWidget.destroy(); swipeWidget = null; }
+    map.removeMany(swipeLayers); swipeLayers = [];
+    swipeBtn.textContent = "Swipe"; swipeBtn.classList.remove("active");
+  }
+  function startSwipe() {
+    stopSwipe();
+    const id = swipeSel.value;
+    const ready = CT_BASEMAPS[id] ? Promise.resolve([ctLayer(id)]) :
+      Basemap.fromId(id).load().then(function (b) { return b.baseLayers.map(function (l) { const c = l.clone(); c.listMode = "hide"; c.legendEnabled = false; return c; }).toArray(); });
+    ready.then(function (layers) {
+      swipeLayers = layers; map.addMany(layers, 0);
+      swipeWidget = new Swipe({ view: view, leadingLayers: [], trailingLayers: layers, direction: "horizontal", position: 50 });
+      view.ui.add(swipeWidget);
+      swipeBtn.textContent = "Stop swipe"; swipeBtn.classList.add("active");
+    }).catch(function (e) { console.error(e); stopSwipe(); });
+  }
+  swipeBtn.addEventListener("click", function () { if (swipeWidget) stopSwipe(); else startSwipe(); });
+  swipeSel.addEventListener("change", function () { if (swipeWidget) startSwipe(); });
   document.querySelectorAll(".bmTile").forEach(function (t) {
     t.addEventListener("click", function () {
       const sel = document.getElementById("basemapSelect"); sel.value = t.dataset.bm; sel.dispatchEvent(new Event("change"));
@@ -1681,6 +1767,15 @@ require([
     });
     map.add(layer);
     presetLayerEntries.push({ key: "towns", title: TOWNS_LAYER_CONFIG.title, layer: layer, group: "state" });
+  })();
+  (function () { // 2023 statewide building footprints, outlines only; drawn when zoomed in
+    const layer = new FeatureLayer({
+      url: "https://services3.arcgis.com/3FL1kr7L4LvwA2Kb/arcgis/rest/services/CT_Buildings/FeatureServer/0", title: "Buildings (2023)",
+      visible: false, popupEnabled: false, minScale: 20000,
+      renderer: { type: "simple", symbol: { type: "simple-fill", color: [90, 90, 90, 0.25], outline: { color: [60, 60, 60, 0.9], width: 0.75 } } }
+    });
+    map.add(layer);
+    presetLayerEntries.push({ key: "buildings", title: "Buildings (2023)", layer: layer, group: "state" });
   })();
   (function () { // regional zoning, colored by general category
     const col = { Residential: "#f2d16b", Commercial: "#e4572e", Industrial: "#8e6bbf", "Mixed Use": "#f08a4b", Agricultural: "#8bc34a", Institutional: "#4c8bd6", "Open Space": "#2e8b57" };
