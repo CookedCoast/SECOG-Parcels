@@ -1873,7 +1873,7 @@ require([
       { label: "Living Area (sf)", source: "cama", field: CAMA_LIVING_AREA },
       { label: "Bedrooms", source: "cama", field: CAMA_BEDROOMS },
       { label: "Land Acres (CAMA)", source: "cama", field: CAMA_LAND_ACRES },
-      { label: "Acres (GIS)", source: "parcel", field: FIELD_ACRES }
+      { label: "Acres (GIS)", source: "parcel", field: FIELD_ACRES, decimals: 2 }
     ],
     valuations: [
       { label: "Assessed Total", source: "cama", field: CAMA_ASSESSED, money: true },
@@ -1900,7 +1900,7 @@ require([
     let html = "<table>";
     rows.forEach(function (row) {
       const raw = row.source === "parcel" ? parcelAttrs[row.field] : (camaAttrs ? camaAttrs[row.field] : undefined);
-      const val = row.money ? money(raw) : textOrDash(raw);
+      const val = row.money ? money(raw) : row.decimals != null && raw != null && raw !== "" && isFinite(raw) ? Number(raw).toFixed(row.decimals) : textOrDash(raw);
       html += "<tr><td class=\"label\">" + row.label + "</td><td>" + val + "</td></tr>";
     });
     html += "</table>";
