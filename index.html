@@ -1777,12 +1777,40 @@ require([
     map.add(layer);
     presetLayerEntries.push({ key: "buildings", title: "Buildings (2023)", layer: layer, group: "state" });
   })();
-  (function () { // regional zoning, colored by general category
-    const col = { Residential: "#f2d16b", Commercial: "#e4572e", Industrial: "#8e6bbf", "Mixed Use": "#f08a4b", Agricultural: "#8bc34a", Institutional: "#4c8bd6", "Open Space": "#2e8b57" };
+  (function () { // regional zoning, same categories and colors as the SECOG Housing zoning map (housing.secogct.gov/zoning-map)
+    const CATS = [["Single-family only", "#fdf0b5"], ["Residential", "#f6d55c"], ["Mixed Use", "#f28e2b"], ["Commercial", "#e15759"], ["Industrial", "#9c6ad1"],
+      ["Institutional", "#4e79a7"], ["Agricultural", "#b5cf6b"], ["Open Space", "#2e8b57"], ["Other", "#bdbdbd"]];
+    // "Single-family only" is not a Zones_Gen value: a Residential zone whose by-right uses (text before "special permit:") allow homes
+    // but nothing two-family or larger. Accessory uses and ADUs don't count. Mirrors the Housing map's regex test in Arcade.
+    const catExpr = [
+      "var cats = ['Residential','Mixed Use','Commercial','Industrial','Institutional','Agricultural','Open Space'];",
+      "var g = $feature.Zones_Gen;",
+      "if (g == 'Residential') {",
+      "  var au = Lower(DefaultValue($feature.AllowedUses, ''));",
+      "  var sp = Find('special permit:', au); if (sp > -1) { au = Left(au, sp); }",
+      "  for (var n = 0; n < 30; n++) {",
+      "    var k = Find('accessory', au); if (k < 0) { break; }",
+      "    var rest = Mid(au, k); var c1 = Find(',', rest); var c2 = Find(';', rest);",
+      "    var e = IIf(c1 < 0, c2, IIf(c2 < 0, c1, Min(c1, c2)));",
+      "    au = Left(au, k) + IIf(e < 0, '', Mid(rest, e));",
+      "  }",
+      "  au = Replace(au, 'adu', '');",
+      "  var home = false; var multi = false;",
+      "  var H = ['residen','dwelling','single','one-','1-family','1 family','detached','rural'];",
+      "  var M = ['multifamily','multi-family','multi family','two-family','two family','apartment','duplex','townhouse','attached',",
+      "           'multiple dwelling','multiple-dwelling','elderly housing','affordable','middle housing'];",
+      "  for (var i in H) { if (Find(H[i], au) > -1) { home = true; } }",
+      "  for (var j in M) { if (Find(M[j], au) > -1) { multi = true; } }",
+      "  if (home && !multi) { return 'Single-family only'; }",
+      "}",
+      "return IIf(IndexOf(cats, g) > -1, g, 'Other');"
+    ].join("\n");
+    const fill = function (hex) { return { type: "simple-fill", color: hex + "99", outline: { color: [51, 51, 51, 0.8], width: 0.5 } }; }; // 60% fill like the Housing map
     const layer = new FeatureLayer({
-      url: ZONING_URL, visible: false, opacity: 0.55, popupEnabled: false, minScale: 300000,
-      renderer: { type: "unique-value", field: "Zones_Gen", defaultSymbol: { type: "simple-fill", color: "#bbbbbb", outline: { color: "#777", width: 0.5 } },
-        uniqueValueInfos: Object.keys(col).map(function (k) { return { value: k, label: k, symbol: { type: "simple-fill", color: col[k], outline: { color: "#555", width: 0.5 } } }; }) },
+      url: ZONING_URL, visible: false, opacity: 1, popupEnabled: false, minScale: 300000,
+      definitionExpression: "ZONECLASS IS NULL OR ZONECLASS NOT IN ('ROW','BRIDGE')", // road polygons, not districts
+      renderer: { type: "unique-value", valueExpression: catExpr, valueExpressionTitle: "Zoning (general category)", defaultSymbol: fill("#bdbdbd"), defaultLabel: "Other",
+        uniqueValueInfos: CATS.map(function (c) { return { value: c[0], label: c[0], symbol: fill(c[1]) }; }) },
       labelingInfo: [{ labelExpressionInfo: { expression: "$feature.ZONECLASS" }, minScale: 12000, symbol: { type: "text", color: "#222", haloColor: [255, 255, 255, 0.9], haloSize: 1.5, font: { size: 10, weight: "bold" } } }]
     });
     map.add(layer, 0);
