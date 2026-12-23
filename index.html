@@ -758,9 +758,11 @@
   .saleRow i, .saleKey i { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; vertical-align:0; }
   .saleKey { display:flex; flex-wrap:wrap; gap:10px; font-size:11px; color:var(--ink-soft); margin:4px 0 6px; }
   .saleList { margin-bottom:8px; }
+  .compNum { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%; background:var(--navy); color:#fff; font-size:10.5px; margin-right:6px; }
+  #sidecar .details-tab-bar { overflow-x:auto; scrollbar-width:none; } #sidecar .details-tab-bar button { flex:1 0 auto !important; width:auto; font-size:11px !important; letter-spacing:.2px; padding:11px 3px !important; } /* six tabs: scroll sideways when narrow */
   .elevRamp { height:10px; border-radius:5px; margin-top:8px; background:linear-gradient(90deg,rgb(59,130,246),rgb(34,197,94),rgb(234,179,8),rgb(249,115,22)); }
   .elevLbl { display:flex; justify-content:space-between; font-size:11px; color:#5c6675; margin-bottom:6px; }
-  #detailsPaneInfo .seg, #detailsPaneSales .seg { gap:4px; margin:6px 0; } #detailsPaneInfo .seg button, #detailsPaneSales .seg button { width:auto; flex:none; padding:3px 9px; font-size:11px; }
+  #detailsPaneInfo .seg, #detailsPaneSales .seg, #detailsPaneComps .seg { gap:4px; margin:6px 0; } #detailsPaneInfo .seg button, #detailsPaneSales .seg button, #detailsPaneComps .seg button { width:auto; flex:none; padding:3px 9px; font-size:11px; }
   #detailsPaneInfo .areaVal { padding:6px 10px; font-size:15px; white-space:nowrap; } #detailsPaneInfo .areaVal button { width:auto; padding:2px 8px; font-size:14px; }
   .details-pane .dcardBody tr.totRow td, .details-pane .dcardBody tr.totRow td.label { color:var(--blue); font-weight:800; } .details-pane .dcardBody tr.totRow td.label { padding-left:22px; }
   img.splash-logo { display: block; width: 210px; max-width: 70%; height: auto; margin: 0 auto 18px; border-radius: 0; background: none; }
@@ -1034,6 +1036,7 @@
               <button id="tabBtnIdsUses" style="display:none">IDs &amp; Uses</button>
               <button id="tabBtnValuations">Values</button>
               <button id="tabBtnSales">Sales</button>
+              <button id="tabBtnComps">Comps</button>
               <button id="tabBtnStorm">Stormwater</button>
               <button id="tabBtnPlan">Planning</button>
             </div>
@@ -1043,6 +1046,7 @@
               <div id="detailsPaneIdsUses" class="details-pane"></div>
               <div id="detailsPaneValuations" class="details-pane"></div>
               <div id="detailsPaneSales" class="details-pane"></div>
+              <div id="detailsPaneComps" class="details-pane"></div>
               <div id="detailsPaneStorm" class="details-pane"></div>
               <div id="detailsPanePlan" class="details-pane"></div>
             </div>
@@ -1943,6 +1947,7 @@ require([
     loadEnvPlanning(feature);
     loadInfo(feature);
     if (document.getElementById("tabBtnSales").classList.contains("active")) loadSales(feature); else clearSales();
+    if (document.getElementById("tabBtnComps").classList.contains("active")) loadComps(feature); else clearComps();
 
     parcelLayerRef.queryRelatedFeatures({
       objectIds: [oid],
@@ -2252,7 +2257,7 @@ require([
   // qualified Q/U; validity_code "NU-xx" = non-usable; Groton's numeric codes, where "0" = usable sale;
   // "I"/"V" are vacant/improved flags, not validity. Towns with neither field get a price-vs-appraisal screen.
   const SALES_FIELDS = [CAMA_SALE_PRICE, CAMA_SALE_DATE, "qualified", "validity_code", CAMA_LIVING_AREA, CAMA_BEDROOMS,
-    "number_of_baths", "number_of_half_baths", "appraised_total", "state_use", CAMA_STATE_USE_DESC];
+    "number_of_baths", "number_of_half_baths", "appraised_total", "state_use", CAMA_STATE_USE_DESC, "ayb", CAMA_LAND_ACRES];
   const salesLayer = new GraphicsLayer({ title: "Recent sales", listMode: "hide" });
   map.add(salesLayer);
   const salesOpt = { r: 0.5, mo: 12, same: true };
@@ -2283,52 +2288,61 @@ require([
     });
     el.querySelector("#salesSame").addEventListener("change", function () { salesOpt.same = this.checked; loadSales(salesFor); });
   }
+  // facts used for $/sf and for matching comps, from one CAMA record
+  function camaFacts(c) {
+    const sf = Number(c[CAMA_LIVING_AREA]) || 0;
+    return { sf: sf, beds: Number(c[CAMA_BEDROOMS]) || 0, baths: (Number(c.number_of_baths) || 0) + (Number(c.number_of_half_baths) || 0) / 2,
+      yr: Math.round(Number(c.ayb)) || 0, acres: Number(c[CAMA_LAND_ACRES]) || 0, appraised: Number(c.appraised_total) || 0, use: c[CAMA_STATE_USE_DESC] || "" };
+  }
+  // Qualified sales within opt.r miles / opt.mo months of a parcel. Returns null if isStale() turns true mid-way.
+  async function findSales(oid, opt, isStale) {
+    const sq = await Promise.all([
+      parcelLayerRef.queryFeatures({ objectIds: [oid], returnGeometry: true, outSpatialReference: { wkid: 102100 }, outFields: ["OBJECTID"] }),
+      parcelLayerRef.queryRelatedFeatures({ objectIds: [oid], relationshipId: CAMA_RELATIONSHIP_ID, outFields: SALES_FIELDS })
+    ]);
+    const subj = sq[0].features[0].geometry, sb = sq[1][oid], subjCama = sb && sb.features[0] ? sb.features[0].attributes : {};
+    const now = new Date(), since = new Date(now); since.setMonth(since.getMonth() - opt.mo);
+    const yrs = []; for (let y = since.getFullYear(); y <= now.getFullYear(); y++) yrs.push("sale_date LIKE '%/" + y + "%'");
+    const where = "(" + yrs.join(" OR ") + ") AND sale_price >= 10000"; // sale_date is text, so filter by year here and by exact date below
+    const buf = geometryEngine.geodesicBuffer(geometryEngine.simplify(subj), opt.r, "miles");
+    const ids = (await parcelLayerRef.queryObjectIds({ geometry: buf, spatialRelationship: "intersects" })) || [];
+    if (isStale()) return null;
+    const chunks = []; for (let i = 0; i < ids.length; i += 400) chunks.push(ids.slice(i, i + 400));
+    const rel = await Promise.all(chunks.map(function (ch) {
+      return parcelLayerRef.queryRelatedFeatures({ objectIds: ch, relationshipId: CAMA_RELATIONSHIP_ID, where: where, outFields: SALES_FIELDS });
+    }));
+    if (isStale()) return null;
+    let hits = [];
+    rel.forEach(function (r) { Object.keys(r).forEach(function (k) {
+      const f = r[k].features[0]; if (!f) return;
+      const c = f.attributes, d = saleDate(c[CAMA_SALE_DATE]);
+      if (d && d >= since && d <= now && isMarketSale(c) && (!opt.same || sameUse(c, subjCama))) hits.push({ oid: Number(k), c: c, d: d });
+    }); });
+    hits.sort(function (a, b) { return b.d - a.d; });
+    hits = hits.slice(0, 300); // shortcut: newest 300 only, enough for a 2 mi / 24 mo view in the densest town
+    const geo = {};
+    const gChunks = []; for (let i = 0; i < hits.length; i += 400) gChunks.push(hits.slice(i, i + 400).map(function (h) { return h.oid; }));
+    (await Promise.all(gChunks.map(function (ch) {
+      return parcelLayerRef.queryFeatures({ objectIds: ch, returnGeometry: true, outSpatialReference: { wkid: 102100 }, outFields: ["OBJECTID", FIELD_PID, FIELD_LOC, FIELD_TOWN] });
+    }))).forEach(function (r) { r.features.forEach(function (f) { geo[f.attributes.OBJECTID] = f; }); });
+    if (isStale()) return null;
+    const sc0 = subj.centroid;
+    const rows = hits.filter(function (h) { return geo[h.oid]; }).map(function (h) {
+      const f = geo[h.oid], c = h.c, pt = f.geometry.centroid, x = camaFacts(c);
+      return Object.assign(x, { oid: h.oid, pid: f.attributes[FIELD_PID], loc: titleCase(f.attributes[FIELD_LOC] || ""), town: titleCase(f.attributes[FIELD_TOWN] || ""),
+        d: h.d, price: c[CAMA_SALE_PRICE], ppsf: x.sf > 0 ? c[CAMA_SALE_PRICE] / x.sf : null, ratio: x.appraised > 0 ? c[CAMA_SALE_PRICE] / x.appraised : null,
+        dist: milesBetween(sc0, pt), pt: pt, self: h.oid === oid });
+    });
+    return { subject: camaFacts(subjCama), rows: rows };
+  }
   async function loadSales(feature) {
-    const el = document.getElementById("detailsPaneSales"), oid = feature.attributes.OBJECTID, token = ++salesToken;
+    const el = document.getElementById("detailsPaneSales"), token = ++salesToken;
     salesFor = feature; salesLayer.removeAll();
     el.innerHTML = salesControls() + '<div class="loading">Finding sales…</div>';
     wireSalesControls(el);
     try {
-      const sq = await Promise.all([
-        parcelLayerRef.queryFeatures({ objectIds: [oid], returnGeometry: true, outSpatialReference: { wkid: 102100 }, outFields: ["OBJECTID"] }),
-        parcelLayerRef.queryRelatedFeatures({ objectIds: [oid], relationshipId: CAMA_RELATIONSHIP_ID, outFields: ["state_use", CAMA_STATE_USE_DESC] })
-      ]);
-      const subj = sq[0].features[0].geometry, sb = sq[1][oid], subjCama = sb && sb.features[0] ? sb.features[0].attributes : {};
-      const now = new Date(), since = new Date(now); since.setMonth(since.getMonth() - salesOpt.mo);
-      const yrs = []; for (let y = since.getFullYear(); y <= now.getFullYear(); y++) yrs.push("sale_date LIKE '%/" + y + "%'");
-      const where = "(" + yrs.join(" OR ") + ") AND sale_price >= 10000"; // sale_date is text, so filter by year here and by exact date below
-      const buf = geometryEngine.geodesicBuffer(geometryEngine.simplify(subj), salesOpt.r, "miles");
-      const ids = (await parcelLayerRef.queryObjectIds({ geometry: buf, spatialRelationship: "intersects" })) || [];
-      if (token !== salesToken) return;
-      const chunks = []; for (let i = 0; i < ids.length; i += 400) chunks.push(ids.slice(i, i + 400));
-      const rel = await Promise.all(chunks.map(function (ch) {
-        return parcelLayerRef.queryRelatedFeatures({ objectIds: ch, relationshipId: CAMA_RELATIONSHIP_ID, where: where, outFields: SALES_FIELDS });
-      }));
-      if (token !== salesToken) return;
-      let hits = [];
-      rel.forEach(function (r) { Object.keys(r).forEach(function (k) {
-        const f = r[k].features[0]; if (!f) return;
-        const c = f.attributes, d = saleDate(c[CAMA_SALE_DATE]);
-        if (d && d >= since && d <= now && isMarketSale(c) && (!salesOpt.same || sameUse(c, subjCama))) hits.push({ oid: Number(k), c: c, d: d });
-      }); });
-      hits.sort(function (a, b) { return b.d - a.d; });
-      hits = hits.slice(0, 300); // shortcut: newest 300 only, enough for a 2 mi / 24 mo view in the densest town
-      const geo = {};
-      const gChunks = []; for (let i = 0; i < hits.length; i += 400) gChunks.push(hits.slice(i, i + 400).map(function (h) { return h.oid; }));
-      (await Promise.all(gChunks.map(function (ch) {
-        return parcelLayerRef.queryFeatures({ objectIds: ch, returnGeometry: true, outSpatialReference: { wkid: 102100 }, outFields: ["OBJECTID", FIELD_PID, FIELD_LOC, FIELD_TOWN] });
-      }))).forEach(function (r) { r.features.forEach(function (f) { geo[f.attributes.OBJECTID] = f; }); });
-      if (token !== salesToken) return;
-      const sc0 = subj.centroid;
-      const rows = hits.filter(function (h) { return geo[h.oid]; }).map(function (h) {
-        const f = geo[h.oid], c = h.c, sf = Number(c[CAMA_LIVING_AREA]) || 0, pt = f.geometry.centroid;
-        return { oid: h.oid, pid: f.attributes[FIELD_PID], loc: titleCase(f.attributes[FIELD_LOC] || ""), town: titleCase(f.attributes[FIELD_TOWN] || ""),
-          d: h.d, price: c[CAMA_SALE_PRICE], sf: sf, ppsf: sf > 0 ? c[CAMA_SALE_PRICE] / sf : null,
-          ratio: c.appraised_total > 0 ? c[CAMA_SALE_PRICE] / c.appraised_total : null,
-          beds: Number(c[CAMA_BEDROOMS]) || 0, baths: (Number(c.number_of_baths) || 0) + (Number(c.number_of_half_baths) || 0) / 2,
-          use: c[CAMA_STATE_USE_DESC] || "", dist: milesBetween(sc0, pt), pt: pt, self: h.oid === oid };
-      });
-      drawSales(el, rows);
+      const res = await findSales(feature.attributes.OBJECTID, salesOpt, function () { return token !== salesToken; });
+      if (res && token === salesToken) drawSales(el, res.rows);
     } catch (e) {
       console.error(e);
       if (token === salesToken) el.innerHTML = salesControls() + '<div class="none">Could not load sales.</div>';
@@ -2374,6 +2388,104 @@ require([
   }
   function clearSales() { ++salesToken; salesFor = null; salesLayer.removeAll(); document.getElementById("detailsPaneSales").innerHTML = ""; }
   document.getElementById("tabBtnSales").addEventListener("click", function () { if (sidecarFeature && salesFor !== sidecarFeature) loadSales(sidecarFeature); });
+
+  // ================= COMPS TAB =================
+  // Ranks nearby qualified sales of the same property type by likeness to the selected parcel, then values it
+  // as subject sq ft x the comps' $/sq ft (median; low/high = middle half). Screening only, not an appraisal.
+  const compsLayer = new GraphicsLayer({ title: "Comparable sales", listMode: "hide" });
+  map.add(compsLayer);
+  const compsOpt = { r: 1, mo: 12, same: true };
+  let compsToken = 0, compsFor = null;
+  function compScore(s, r) { // 0 = identical; no living area or a size gap over 40% is not a comp
+    if (!(r.sf > 0) || Math.abs(r.sf - s.sf) / s.sf > 0.4) return null;
+    return Math.abs(r.sf - s.sf) / s.sf + 0.1 * Math.abs(r.beds - s.beds) + 0.08 * Math.abs(r.baths - s.baths) +
+      (s.yr && r.yr ? Math.min(0.3, 0.01 * Math.abs(r.yr - s.yr)) : 0.1) +
+      (s.acres > 0 && r.acres > 0 ? Math.min(0.5, 0.3 * Math.abs(Math.log(r.acres / s.acres))) : 0.1) +
+      0.15 * r.dist + 0.01 * (Date.now() - r.d) / 2.63e9; // 2.63e9 ms ≈ 1 month
+  }
+  function pickComps(s, rows, n) {
+    return rows.filter(function (r) { return !r.self; }).map(function (r) { return Object.assign({ score: compScore(s, r) }, r); })
+      .filter(function (r) { return r.score != null; }).sort(function (a, b) { return a.score - b.score; }).slice(0, n);
+  }
+  function compValue(s, comps) {
+    if (comps.length < 3) return null;
+    const pp = comps.map(function (r) { return r.ppsf; }).sort(function (a, b) { return a - b; });
+    const pct = function (p) { const i = (pp.length - 1) * p, lo = Math.floor(i); return pp[lo] + (pp[Math.ceil(i)] - pp[lo]) * (i - lo); };
+    const k = function (v) { return Math.round(v * s.sf / 1000) * 1000; };
+    return { low: k(pct(0.25)), mid: k(pct(0.5)), high: k(pct(0.75)), ppsf: pct(0.5) };
+  }
+  function compsControls() {
+    const seg = function (key, vals, labels) { return '<div class="seg" data-k="' + key + '">' + vals.map(function (v, i) {
+      return '<button data-v="' + v + '" class="' + (v === compsOpt[key] ? "on" : "") + '">' + labels[i] + "</button>"; }).join("") + "</div>"; };
+    return card("Comparable Sales", seg("r", [0.5, 1, 2, 3], ["½ mi", "1 mi", "2 mi", "3 mi"]) + seg("mo", [12, 24], ["12 mo", "24 mo"]));
+  }
+  function wireCompsControls(el) {
+    el.querySelectorAll(".seg[data-k] button").forEach(function (b) {
+      b.addEventListener("click", function () { compsOpt[b.parentNode.dataset.k] = Number(b.dataset.v); loadComps(compsFor); });
+    });
+  }
+  async function loadComps(feature) {
+    const el = document.getElementById("detailsPaneComps"), oid = feature.attributes.OBJECTID, token = ++compsToken;
+    const stale = function () { return token !== compsToken; };
+    compsFor = feature; compsLayer.removeAll();
+    el.innerHTML = compsControls() + '<div class="loading">Finding comparable sales…</div>';
+    wireCompsControls(el);
+    try {
+      let opt = compsOpt, res = await findSales(oid, opt, stale);
+      if (!res) return;
+      if (!(res.subject.sf > 0)) { el.innerHTML = compsControls() + '<div class="none">No living area on file for this parcel (vacant land or missing data), so square-foot comps can\'t be run.</div>'; wireCompsControls(el); return; }
+      let comps = pickComps(res.subject, res.rows, 6), widened = false;
+      if (comps.length < 3 && (opt.r < 2 || opt.mo < 24)) { // too few: widen once rather than show nothing
+        opt = { r: Math.max(opt.r, 2), mo: 24, same: true };
+        res = await findSales(oid, opt, stale);
+        if (!res) return;
+        comps = pickComps(res.subject, res.rows, 6); widened = true;
+      }
+      drawComps(el, res.subject, comps, opt, widened);
+    } catch (e) {
+      console.error(e);
+      if (token === compsToken) { el.innerHTML = compsControls() + '<div class="none">Could not load comparable sales.</div>'; wireCompsControls(el); }
+    }
+  }
+  function drawComps(el, s, comps, opt, widened) {
+    const usd0 = function (v) { return v == null ? "—" : "$" + Math.round(v).toLocaleString(); };
+    const dif = function (v, base, unit) { const d = Math.round((v - base) * 10) / 10; return d ? " (" + (d > 0 ? "+" : "") + d.toLocaleString() + unit + ")" : ""; };
+    const val = compValue(s, comps), span = (opt.r === 0.5 ? "½" : opt.r) + " mi · last " + opt.mo + " months";
+    let html = compsControls() +
+      '<div class="pStatsL"><div><span>SUBJECT</span><b>' + s.sf.toLocaleString() + " sf</b></div><div><span>BED / BATH</span><b>" + (s.beds || "—") + " / " + (s.baths || "—") +
+      "</b></div><div><span>BUILT</span><b>" + (s.yr || "—") + "</b></div><div><span>ACRES</span><b>" + (s.acres ? s.acres.toFixed(2) : "—") + "</b></div></div>";
+    if (widened) html += '<div class="hint" style="margin:2px 2px 8px;">Fewer than 3 comps at your settings, so the search was widened to ' + txt(span) + ".</div>";
+    if (val) html += '<div class="pStats"><div><b>' + usd0(val.low) + "</b><span>LOW</span></div><div><b>" + usd0(val.mid) + "</b><span>INDICATED</span></div><div><b>" + usd0(val.high) + "</b><span>HIGH</span></div></div>" +
+      '<div class="hint" style="margin:-6px 2px 10px;font-size:11.5px;">' + s.sf.toLocaleString() + " sf × comps' median " + usd0(val.ppsf) + "/sf; low–high is the middle half of comp $/sf." +
+      (s.appraised ? " Assessor's appraisal: " + usd0(s.appraised) + "." : "") + "</div>";
+    else html += '<div class="none" style="margin-bottom:8px;">Need at least 3 comparable sales for a value range' + (comps.length ? "; " + comps.length + " found." : ".") + "</div>";
+    if (comps.length) {
+      html += '<div class="saleList">' + comps.map(function (r, i) {
+        const facts = [r.sf.toLocaleString() + " sf" + dif(r.sf, s.sf, ""), (r.beds || "—") + " bd" + dif(r.beds, s.beds, ""), (r.baths || "—") + " ba" + dif(r.baths, s.baths, ""),
+          r.yr ? "built " + r.yr : ""].filter(Boolean).join(" · ");
+        return '<div class="saleRow" data-i="' + i + '"><div><b><span class="compNum">' + (i + 1) + "</span>" + txt(r.loc || "—") + "</b><small>" + txt(r.town) + " · sold " + r.d.toLocaleDateString() +
+          "</small><small>" + txt(facts) + "</small></div>" + '<div class="r"><b>' + usd0(r.price) + "</b><small>" + usd0(r.ppsf) + "/sf</small><small>" + r.dist.toFixed(2) + " mi</small></div></div>";
+      }).join("") + "</div>" + '<button class="secondary" id="compsCsv">Export comps (CSV)</button>';
+    }
+    html += SRC("Comps: qualified assessor (CAMA) sales of the same property type within " + txt(span) + ", ranked by size, bedrooms, baths, year built, lot size, distance and sale date. Each parcel's most recent sale only; no adjustments for condition or features. Screening estimate, not an appraisal.");
+    el.innerHTML = html;
+    wireCompsControls(el);
+    comps.forEach(function (r, i) {
+      compsLayer.add(new Graphic({ geometry: r.pt, symbol: { type: "simple-marker", size: 18, color: "#0a2a66", outline: { color: "#fff", width: 2 } } }));
+      compsLayer.add(new Graphic({ geometry: r.pt, symbol: { type: "text", text: String(i + 1), color: "#fff", yoffset: -4, font: { size: 10, weight: "bold" } } }));
+    });
+    el.querySelectorAll(".saleRow").forEach(function (rowEl) {
+      rowEl.addEventListener("click", function () { view.goTo({ target: comps[Number(rowEl.dataset.i)].pt, scale: 2500 }); });
+    });
+    const csv = el.querySelector("#compsCsv");
+    if (csv) csv.addEventListener("click", function () {
+      exportDataToCsv(comps.map(function (r, i) { return { "Rank": i + 1, "Parcel ID": r.pid, "Location": r.loc, "Town": r.town, "Sale Date": r.d.toLocaleDateString(), "Sale Price": r.price,
+        "Living Area (sf)": r.sf, "Price per sf": Math.round(r.ppsf), "Beds": r.beds || "", "Baths": r.baths || "", "Year Built": r.yr || "", "Acres": r.acres ? r.acres.toFixed(2) : "",
+        "Distance (mi)": r.dist.toFixed(2) }; }), "comps");
+    });
+  }
+  function clearComps() { ++compsToken; compsFor = null; compsLayer.removeAll(); document.getElementById("detailsPaneComps").innerHTML = ""; }
+  document.getElementById("tabBtnComps").addEventListener("click", function () { if (sidecarFeature && compsFor !== sidecarFeature) loadComps(sidecarFeature); });
 
   // ================= ATLAS-STYLE LAYOUT: tool rail, sidecar, table view =================
   document.getElementById("scBody").appendChild(document.getElementById("parcelDetailsContent"));
@@ -2573,13 +2685,14 @@ require([
     document.getElementById("detailsPaneIdsUses").innerHTML = "";
     document.getElementById("detailsPaneValuations").innerHTML = "";
     clearSales();
+    clearComps();
     document.getElementById("detailsPaneStorm").innerHTML = "";
     document.getElementById("detailsPanePlan").innerHTML = "";
   }
 
   wireTabs(
-    ["tabBtnPropLinks", "tabBtnInfo", "tabBtnIdsUses", "tabBtnValuations", "tabBtnSales", "tabBtnStorm", "tabBtnPlan"],
-    ["detailsPanePropLinks", "detailsPaneInfo", "detailsPaneIdsUses", "detailsPaneValuations", "detailsPaneSales", "detailsPaneStorm", "detailsPanePlan"]
+    ["tabBtnPropLinks", "tabBtnInfo", "tabBtnIdsUses", "tabBtnValuations", "tabBtnSales", "tabBtnComps", "tabBtnStorm", "tabBtnPlan"],
+    ["detailsPanePropLinks", "detailsPaneInfo", "detailsPaneIdsUses", "detailsPaneValuations", "detailsPaneSales", "detailsPaneComps", "detailsPaneStorm", "detailsPanePlan"]
   );
 
   function zoomToFeatures(fs) { /* fit all matches; a lone parcel keeps the old 1:3000 view */
