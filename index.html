@@ -2420,6 +2420,16 @@ require([
       if (token === salesToken) wireSalesControls(el);
     }
   }
+  // the selected parcel as a shaded reference row (Sales and Comps); tap zooms back to it
+  function subjRowHtml(s, feature) {
+    if (!s || !feature) return "";
+    const a = feature.attributes, usd0 = function (v) { return v == null ? "—" : "$" + Math.round(v).toLocaleString(); };
+    const facts = [s.sf ? s.sf.toLocaleString() + " sf" : "", s.beds ? s.beds + " bd" : "", s.baths ? s.baths + " ba" : "", s.yr ? "built " + s.yr : ""].filter(Boolean).join(" · ");
+    return '<div class="saleRow subjRow" data-subj="1"><div><b><span class="compNum subjMark"></span>' + txt(titleCase(a[FIELD_LOC] || "—")) + "</b><small>" + txt(titleCase(a[FIELD_TOWN] || "")) +
+      (facts ? " · " + txt(facts) : "") + "</small><small>" + (s.salePrice > 0 && s.saleD ? "Last sale " + s.saleD.toLocaleDateString() + " · " + usd0(s.salePrice) : "No sale price on file") + "</small></div>" +
+      '<div class="r"><b>' + usd0(s.appraised || null) + "</b><small>appraised</small><small>" + (s.appraised && s.sf ? usd0(s.appraised / s.sf) + "/sf" : "") + "</small></div></div>";
+  }
+  const subjMarker = function (s) { return new Graphic({ geometry: s.pt, symbol: { type: "simple-marker", style: "diamond", size: 20, color: "#0a2a66", outline: { color: "#fff", width: 2 }, yoffset: 16 } }); };
   function drawSales(el, rows, through, s) { // s: the selected parcel, shown first as a shaded reference row
     const pp = rows.filter(function (r) { return r.ppsf; }).map(function (r) { return r.ppsf; }).sort(function (a, b) { return a - b; });
     const cut1 = pp[Math.floor(pp.length / 3)], cut2 = pp[Math.floor(pp.length * 2 / 3)];
@@ -2431,12 +2441,7 @@ require([
     let html = salesControls() + throughNote(through) +
       '<div class="pStatsL"><div><span>SALES</span><b>' + rows.length + "</b></div><div><span>MEDIAN PRICE</span><b>" + usd0(medP) + "</b></div>" +
       "<div><span>MEDIAN $/SQ FT</span><b>" + usd0(medPP) + "</b></div><div><span>SALE / APPRAISED</span><b>" + (medR ? Math.round(medR * 100) + "%" : "—") + "</b></div></div>";
-    if (s && salesFor) {
-      const a = salesFor.attributes, facts = [s.sf ? s.sf.toLocaleString() + " sf" : "", s.beds ? s.beds + " bd" : "", s.baths ? s.baths + " ba" : "", s.yr ? "built " + s.yr : ""].filter(Boolean).join(" · ");
-      html += '<div class="saleRow subjRow" data-subj="1"><div><b><span class="compNum subjMark"></span>' + txt(titleCase(a[FIELD_LOC] || "—")) + "</b><small>" + txt(titleCase(a[FIELD_TOWN] || "")) +
-        (facts ? " · " + txt(facts) : "") + "</small><small>" + (s.salePrice > 0 && s.saleD ? "Last sale " + s.saleD.toLocaleDateString() + " · " + usd0(s.salePrice) : "No sale price on file") + "</small></div>" +
-        '<div class="r"><b>' + usd0(s.appraised || null) + "</b><small>appraised</small><small>" + (s.appraised && s.sf ? usd0(s.appraised / s.sf) + "/sf" : "") + "</small></div></div>";
-    }
+    html += subjRowHtml(s, salesFor);
     if (!rows.length) html += '<div class="none">No qualified sales within ' + txt(where) + ".</div>";
     else {
       if (pp.length >= 3) html += '<div class="saleKey"><span><i style="background:' + COL[0] + '"></i>under ' + usd0(cut1) + '/sf</span><span><i style="background:' + COL[1] + '"></i>' + usd0(cut1) + "–" + usd0(cut2) +
@@ -2454,7 +2459,7 @@ require([
       salesLayer.add(new Graphic({ geometry: r.pt, symbol: { type: "simple-marker", size: 18, color: dotColor(r), outline: { color: r.self ? "#0a2a66" : "#fff", width: 2 }, yoffset: 16 } }));
       salesLayer.add(new Graphic({ geometry: r.pt, symbol: { type: "text", text: String(i + 1), color: numInk(r), yoffset: 12, font: { size: 10, weight: "bold" } } }));
     });
-    if (s && s.pt) salesLayer.add(new Graphic({ geometry: s.pt, symbol: { type: "simple-marker", style: "diamond", size: 20, color: "#0a2a66", outline: { color: "#fff", width: 2 }, yoffset: 16 } }));
+    if (s && s.pt) salesLayer.add(subjMarker(s));
     el.querySelectorAll(".saleRow").forEach(function (rowEl) {
       rowEl.addEventListener("click", function () { view.goTo({ target: rowEl.dataset.subj ? s.pt : rows[Number(rowEl.dataset.i)].pt, scale: 2500 }); });
     });
@@ -2538,6 +2543,7 @@ require([
       '<div class="hint" style="margin:-6px 2px 10px;font-size:11.5px;">' + s.sf.toLocaleString() + " sf × comps' median " + usd0(val.ppsf) + "/sf; low–high is the middle half of comp $/sf." +
       (s.appraised ? " Assessor's appraisal: " + usd0(s.appraised) + "." : "") + "</div>";
     else html += '<div class="none" style="margin-bottom:8px;">Need at least 3 comparable sales for a value range' + (comps.length ? "; " + comps.length + " found." : ".") + "</div>";
+    html += subjRowHtml(s, compsFor);
     if (comps.length) {
       html += '<div class="saleList">' + comps.map(function (r, i) {
         const facts = [r.sf.toLocaleString() + " sf" + dif(r.sf, s.sf, ""), (r.beds || "—") + " bd" + dif(r.beds, s.beds, ""), (r.baths || "—") + " ba" + dif(r.baths, s.baths, ""),
@@ -2549,12 +2555,13 @@ require([
     html += SRC("Comps: qualified assessor (CAMA) sales of the same property type within " + txt(span) + ", ranked by size, bedrooms, baths, year built, lot size, distance and sale date. Each parcel's most recent sale only; no adjustments for condition or features. Screening estimate, not an appraisal.");
     el.innerHTML = html;
     wireCompsControls(el);
+    if (s && s.pt) compsLayer.add(subjMarker(s));
     comps.forEach(function (r, i) {
       compsLayer.add(new Graphic({ geometry: r.pt, symbol: { type: "simple-marker", size: 18, color: "#0a2a66", outline: { color: "#fff", width: 2 }, yoffset: 16 } })); // above the parcel-ID label
       compsLayer.add(new Graphic({ geometry: r.pt, symbol: { type: "text", text: String(i + 1), color: "#fff", yoffset: 12, font: { size: 10, weight: "bold" } } }));
     });
     el.querySelectorAll(".saleRow").forEach(function (rowEl) {
-      rowEl.addEventListener("click", function () { view.goTo({ target: comps[Number(rowEl.dataset.i)].pt, scale: 2500 }); });
+      rowEl.addEventListener("click", function () { view.goTo({ target: rowEl.dataset.subj ? s.pt : comps[Number(rowEl.dataset.i)].pt, scale: 2500 }); });
     });
     const csv = el.querySelector("#compsCsv");
     if (csv) csv.addEventListener("click", function () {
