@@ -2288,6 +2288,22 @@ require([
     });
     el.querySelector("#salesSame").addEventListener("change", function () { salesOpt.same = this.checked; loadSales(salesFor); });
   }
+  // CAMA lags 18+ months, so "last N months" counts back from the newest sale in the data, not from today.
+  // Newest year with >= 100 sales (a lone stray record, e.g. one 2025 sale in a 2024 extract, is ignored), then its latest date.
+  let salesThroughP = null;
+  function salesThrough() {
+    return salesThroughP || (salesThroughP = (async function () {
+      for (let y = new Date().getFullYear(); y >= 2000; y--) {
+        const w = "sale_date LIKE '%/" + y + "%'";
+        if (await camaTable.queryFeatureCount({ where: w }) < 100) continue;
+        const r = await camaTable.queryFeatures({ where: w, outFields: [CAMA_SALE_DATE], returnDistinctValues: true, returnGeometry: false });
+        return r.features.reduce(function (m, f) { const d = saleDate(f.attributes[CAMA_SALE_DATE]); return d && d > m ? d : m; }, new Date(y, 0, 1));
+      }
+      return new Date();
+    })().catch(function (e) { salesThroughP = null; throw e; }));
+  }
+  const throughText = function (d) { return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); };
+  const throughNote = function (d) { return '<div class="hint" style="margin:2px 2px 8px;">Sales data through <b>' + throughText(d) + "</b>. Assessor (CAMA) data lags 18+ months, so the period counts back from that date.</div>"; };
   // facts used for $/sf and for matching comps, from one CAMA record
   function camaFacts(c) {
     const sf = Number(c[CAMA_LIVING_AREA]) || 0;
@@ -2301,7 +2317,7 @@ require([
       parcelLayerRef.queryRelatedFeatures({ objectIds: [oid], relationshipId: CAMA_RELATIONSHIP_ID, outFields: SALES_FIELDS })
     ]);
     const subj = sq[0].features[0].geometry, sb = sq[1][oid], subjCama = sb && sb.features[0] ? sb.features[0].attributes : {};
-    const now = new Date(), since = new Date(now); since.setMonth(since.getMonth() - opt.mo);
+    const now = await salesThrough(), since = new Date(now); since.setMonth(since.getMonth() - opt.mo);
     const yrs = []; for (let y = since.getFullYear(); y <= now.getFullYear(); y++) yrs.push("sale_date LIKE '%/" + y + "%'");
     const where = "(" + yrs.join(" OR ") + ") AND sale_price >= 10000"; // sale_date is text, so filter by year here and by exact date below
     const buf = geometryEngine.geodesicBuffer(geometryEngine.simplify(subj), opt.r, "miles");
@@ -2333,7 +2349,7 @@ require([
         d: h.d, price: c[CAMA_SALE_PRICE], ppsf: x.sf > 0 ? c[CAMA_SALE_PRICE] / x.sf : null, ratio: x.appraised > 0 ? c[CAMA_SALE_PRICE] / x.appraised : null,
         dist: milesBetween(sc0, pt), pt: pt, self: h.oid === oid });
     });
-    return { subject: camaFacts(subjCama), rows: rows };
+    return { subject: camaFacts(subjCama), rows: rows, through: now };
   }
   async function loadSales(feature) {
     const el = document.getElementById("detailsPaneSales"), token = ++salesToken;
@@ -2342,21 +2358,21 @@ require([
     wireSalesControls(el);
     try {
       const res = await findSales(feature.attributes.OBJECTID, salesOpt, function () { return token !== salesToken; });
-      if (res && token === salesToken) drawSales(el, res.rows);
+      if (res && token === salesToken) drawSales(el, res.rows, res.through);
     } catch (e) {
       console.error(e);
       if (token === salesToken) el.innerHTML = salesControls() + '<div class="none">Could not load sales.</div>';
       if (token === salesToken) wireSalesControls(el);
     }
   }
-  function drawSales(el, rows) {
+  function drawSales(el, rows, through) {
     const pp = rows.filter(function (r) { return r.ppsf; }).map(function (r) { return r.ppsf; }).sort(function (a, b) { return a - b; });
     const cut1 = pp[Math.floor(pp.length / 3)], cut2 = pp[Math.floor(pp.length * 2 / 3)];
     const COL = ["#2563eb", "#eab308", "#dc2626"], dotColor = function (r) { return r.ppsf == null ? "#8a94a3" : r.ppsf < cut1 ? COL[0] : r.ppsf < cut2 ? COL[1] : COL[2]; };
     const medP = median(rows.map(function (r) { return r.price; })), medPP = median(pp), medR = median(rows.filter(function (r) { return r.ratio; }).map(function (r) { return r.ratio; }));
     const usd0 = function (v) { return v == null ? "—" : "$" + Math.round(v).toLocaleString(); };
-    const where = (salesOpt.r === 0.25 ? "¼" : salesOpt.r === 0.5 ? "½" : salesOpt.r) + " mi · last " + salesOpt.mo + " months" + (salesOpt.same ? " · same type" : "");
-    let html = salesControls() +
+    const where = (salesOpt.r === 0.25 ? "¼" : salesOpt.r === 0.5 ? "½" : salesOpt.r) + " mi · " + salesOpt.mo + " months to " + throughText(through) + (salesOpt.same ? " · same type" : "");
+    let html = salesControls() + throughNote(through) +
       '<div class="pStatsL"><div><span>SALES</span><b>' + rows.length + "</b></div><div><span>MEDIAN PRICE</span><b>" + usd0(medP) + "</b></div>" +
       "<div><span>MEDIAN $/SQ FT</span><b>" + usd0(medPP) + "</b></div><div><span>SALE / APPRAISED</span><b>" + (medR ? Math.round(medR * 100) + "%" : "—") + "</b></div></div>";
     if (!rows.length) html += '<div class="none">No qualified sales within ' + txt(where) + ".</div>";
@@ -2441,17 +2457,17 @@ require([
         if (!res) return;
         comps = pickComps(res.subject, res.rows, 6); widened = true;
       }
-      drawComps(el, res.subject, comps, opt, widened);
+      drawComps(el, res.subject, comps, opt, widened, res.through);
     } catch (e) {
       console.error(e);
       if (token === compsToken) { el.innerHTML = compsControls() + '<div class="none">Could not load comparable sales.</div>'; wireCompsControls(el); }
     }
   }
-  function drawComps(el, s, comps, opt, widened) {
+  function drawComps(el, s, comps, opt, widened, through) {
     const usd0 = function (v) { return v == null ? "—" : "$" + Math.round(v).toLocaleString(); };
     const dif = function (v, base, unit) { const d = Math.round((v - base) * 10) / 10; return d ? " (" + (d > 0 ? "+" : "") + d.toLocaleString() + unit + ")" : ""; };
-    const val = compValue(s, comps), span = (opt.r === 0.5 ? "½" : opt.r) + " mi · last " + opt.mo + " months";
-    let html = compsControls() +
+    const val = compValue(s, comps), span = (opt.r === 0.5 ? "½" : opt.r) + " mi · " + opt.mo + " months to " + throughText(through);
+    let html = compsControls() + throughNote(through) +
       '<div class="pStatsL"><div><span>SUBJECT</span><b>' + s.sf.toLocaleString() + " sf</b></div><div><span>BED / BATH</span><b>" + (s.beds || "—") + " / " + (s.baths || "—") +
       "</b></div><div><span>BUILT</span><b>" + (s.yr || "—") + "</b></div><div><span>ACRES</span><b>" + (s.acres ? s.acres.toFixed(2) : "—") + "</b></div></div>";
     if (widened) html += '<div class="hint" style="margin:2px 2px 8px;">Fewer than 3 comps at your settings, so the search was widened to ' + txt(span) + ".</div>";
