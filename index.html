@@ -685,8 +685,10 @@
   #scMin, #scMax { width: auto; margin: 0; background: transparent; color: #fff; padding: 0 8px; font-size: 18px; box-shadow: none; }
   #scMin:hover, #scMax:hover { background: rgba(255,255,255,.15); }
   #scMax { display: none; } /* phone-only: expand the sheet to the top of the map */
-  #scResize { position: absolute; left: 0; top: 0; bottom: 0; width: 7px; cursor: ew-resize; z-index: 5; }
-  #scResize:hover { background: rgba(18,53,91,.25); }
+  #scResize { position: absolute; left: 0; top: 0; bottom: 0; width: 12px; cursor: ew-resize; z-index: 5; touch-action: none; }
+  #scResize::after { content: ""; position: absolute; left: 3px; top: 50%; width: 6px; height: 56px; margin-top: -28px; border-radius: 3px;
+    background: radial-gradient(circle, #8a9ab0 1.2px, transparent 1.6px) 0 0 / 6px 7px, #e3e9f1; box-shadow: 0 0 0 1px #c9d3df; }
+  #scResize:hover, #scResize.drag { background: rgba(10,42,102,.10); } #scResize:hover::after, #scResize.drag::after { background-color: #c9d6e8; box-shadow: 0 0 0 1px var(--navy); }
   #sidecar.min { bottom: auto; }
   #sidecar.min > :not(#scHead):not(#scResize) { display: none !important; }
   #mapFooter { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 1000; display: flex; align-items: flex-end; gap: 18px;
@@ -759,7 +761,17 @@
   .saleKey { display:flex; flex-wrap:wrap; gap:10px; font-size:11px; color:var(--ink-soft); margin:4px 0 6px; }
   .saleList { margin-bottom:8px; }
   .compNum { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%; background:var(--navy); color:#fff; font-size:10.5px; margin-right:6px; }
-  #sidecar .details-tab-bar { overflow-x:auto; scrollbar-width:none; } #sidecar .details-tab-bar button { flex:1 0 auto !important; width:auto; font-size:11px !important; letter-spacing:.2px; padding:11px 3px !important; } /* six tabs: scroll sideways when narrow */
+  /* sidecar tabs keep their size and scroll sideways when the panel is narrow; arrows appear only when there is more to see */
+  .tabScroller { position: relative; margin: 0 0 10px; border-bottom: 1px solid var(--line); } /* no negative margin: the panel clips anything past its padding */
+  #sidecar .tabScroller .details-tab-bar { margin: 0; border-bottom: none; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; }
+  #sidecar .details-tab-bar::-webkit-scrollbar { display: none; }
+  #sidecar .details-tab-bar button { flex: 1 0 auto !important; width: auto; padding: 11px 10px !important; }
+  .tabArrow { position: absolute; top: 0; bottom: 0; width: 34px; margin: 0; padding: 0 !important; display: none; align-items: center; justify-content: center; z-index: 3;
+    color: var(--navy) !important; font-size: 20px !important; font-weight: 700; border-radius: 0 !important; box-shadow: none !important; }
+  .tabArrow.show { display: flex; }
+  .tabArrow.left { left: 0; background: linear-gradient(90deg, #fff 60%, rgba(255,255,255,0)) !important; justify-content: flex-start; padding-left: 4px !important; }
+  .tabArrow.right { right: 0; background: linear-gradient(270deg, #fff 60%, rgba(255,255,255,0)) !important; justify-content: flex-end; padding-right: 4px !important; }
+  .tabArrow:hover { color: var(--blue) !important; }
   .elevRamp { height:10px; border-radius:5px; margin-top:8px; background:linear-gradient(90deg,rgb(59,130,246),rgb(34,197,94),rgb(234,179,8),rgb(249,115,22)); }
   .elevLbl { display:flex; justify-content:space-between; font-size:11px; color:#5c6675; margin-bottom:6px; }
   #detailsPaneInfo .seg, #detailsPaneSales .seg, #detailsPaneComps .seg { gap:4px; margin:6px 0; } #detailsPaneInfo .seg button, #detailsPaneSales .seg button, #detailsPaneComps .seg button { width:auto; flex:none; padding:3px 9px; font-size:11px; }
@@ -2618,15 +2630,40 @@ require([
     sc("sidecar").classList.remove("full"); sc("scMax").textContent = "▴"; sc("scMax").title = "Expand";
     const m = sc("sidecar").classList.toggle("min"); this.textContent = m ? "▢" : "–"; this.title = m ? "Restore" : "Minimize";
   });
+  sc("scResize").addEventListener("dblclick", function () { document.documentElement.style.removeProperty("--scw"); }); // back to default width
   sc("scResize").addEventListener("pointerdown", function (e) {
     e.preventDefault();
+    const grip = this; grip.classList.add("drag");
     const move = function (ev) {
       const w = Math.max(300, Math.min(window.innerWidth - 420, window.innerWidth - 12 - ev.clientX));
       document.documentElement.style.setProperty("--scw", w + "px");
     };
-    const up = function () { document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); };
+    const up = function () { grip.classList.remove("drag"); document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); };
     document.addEventListener("pointermove", move); document.addEventListener("pointerup", up);
   });
+  sc("scResize").title = "Drag to resize · double-click to reset";
+
+  // sidecar tab bar: arrows when tabs overflow, mouse wheel scrolls sideways, chosen tab slides into view
+  (function () {
+    const bar = document.querySelector("#parcelDetailsContent .details-tab-bar"), wrap = document.createElement("div");
+    wrap.className = "tabScroller"; bar.parentNode.insertBefore(wrap, bar); wrap.appendChild(bar);
+    const mk = function (cls, label, dir) {
+      const b = document.createElement("button"); b.className = "tabArrow " + cls; b.type = "button"; b.textContent = label; b.setAttribute("aria-label", dir > 0 ? "More tabs" : "Previous tabs");
+      b.addEventListener("click", function () { bar.scrollBy({ left: dir * Math.max(120, bar.clientWidth * 0.6) }); });
+      wrap.appendChild(b); return b;
+    };
+    const L = mk("left", "‹", -1), R = mk("right", "›", 1);
+    const sync = function () { L.classList.toggle("show", bar.scrollLeft > 2); R.classList.toggle("show", bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 2); };
+    bar.addEventListener("scroll", sync);
+    new ResizeObserver(sync).observe(bar);
+    bar.addEventListener("wheel", function (e) { if (bar.scrollWidth > bar.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { bar.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+    bar.querySelectorAll("button").forEach(function (t) {
+      t.addEventListener("click", function () { // keep the picked tab fully visible, clear of the arrows
+        const pad = 36, l = t.offsetLeft - bar.offsetLeft, r = l + t.offsetWidth;
+        if (l - pad < bar.scrollLeft) bar.scrollLeft = l - pad; else if (r + pad > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = r + pad - bar.clientWidth;
+      });
+    });
+  })();
 
   sc("scZoom").addEventListener("click", function () {
     if (!sidecarFeature) return;
