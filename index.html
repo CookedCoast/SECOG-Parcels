@@ -907,6 +907,8 @@
     <div class="tool-section">
       <h2>Markup</h2>
       <p class="hint">Draw on the map. Markups are included in the share link.</p>
+      <label class="tgl"><input type="checkbox" id="mkSnap" checked> Snap to parcel lines and right angles</label>
+      <p class="hint">While drawing a line or shape, press <b>Tab</b> to type an exact distance (ft) and angle, then <b>Enter</b>. Angles are measured from the previous segment, so 90 makes a right angle. Hold <b>Ctrl</b> to pause snapping.</p>
       <div class="mkHead">Draw</div>
       <div class="mk-grid">
         <button class="secondary mk" data-mk="point">Point</button><button class="secondary mk" data-mk="polyline">Line</button>
@@ -1301,16 +1303,21 @@ require([
   "esri/widgets/Sketch/SketchViewModel",
   "esri/core/reactiveUtils",
   "esri/Graphic",
-  "esri/geometry/support/jsonUtils"
+  "esri/geometry/support/jsonUtils",
+  "esri/portal/Portal"
 ], function (
   esriConfig, Map, MapView, FeatureLayer, GraphicsLayer, MapImageLayer, TileLayer, ImageryLayer, geometryEngine,
-  DistanceMeasurement2D, AreaMeasurement2D, Legend, Bookmarks, ScaleBar, SketchViewModel, reactiveUtils, Graphic, geometryJsonUtils
+  DistanceMeasurement2D, AreaMeasurement2D, Legend, Bookmarks, ScaleBar, SketchViewModel, reactiveUtils, Graphic, geometryJsonUtils, Portal
 ) {
 
   // The parameter above named "Map" is the esri/Map module, which shadows the native
   // JavaScript Map collection for the rest of this function. Alias the real one here,
   // before that happens, for the plain key-value maps used later (selection tracking etc).
   const JSMap = window.Map;
+
+  // Drawing tooltips, typed distances and the Measure widgets take their units from the portal; anonymous, it has none,
+  // so they fell back to the map's Web Mercator meters. US users work in feet.
+  Portal.getDefault().units = "english";
 
   // ================= CONFIG — your actual SECOG service =================
   const SERVICE_URL = "https://services6.arcgis.com/c8bwOPjaFB6olbad/arcgis/rest/services/Tax_Parcels_SECOG_WFL1/FeatureServer";
@@ -4087,8 +4094,14 @@ const LCC = (function () {
   let markupActive = false, mkTool = null;
   const markupLayer = new GraphicsLayer({ title: "Markup", listMode: "hide" });
   map.add(markupLayer);
-  const mkSvm = new SketchViewModel({ view: view, layer: markupLayer, updateOnGraphicClick: false });
+  const mkSvm = new SketchViewModel({ view: view, layer: markupLayer, updateOnGraphicClick: false,
+    // snap to parcel lines/corners, and to right angles and parallels within the shape being drawn ("self" snapping)
+    snappingOptions: { enabled: true, selfEnabled: true, featureEnabled: true, featureSources: [{ layer: parcelLayer, enabled: true }] },
+    tooltipOptions: { enabled: true, inputEnabled: true }, // Tab while drawing to type a distance and angle
+    labelOptions: { enabled: true } // live segment lengths while drawing
+  });
   const mk = function (id) { return document.getElementById(id); };
+  mk("mkSnap").addEventListener("change", function () { mkSvm.snappingOptions.enabled = this.checked; });
 
   function mkSymbol(kind, color, text) {
     if (kind === "point") return { type: "simple-marker", style: "circle", size: 10, color: color, outline: { color: "#fff", width: 1.5 } };
