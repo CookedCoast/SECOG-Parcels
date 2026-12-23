@@ -619,6 +619,7 @@
   #markupPanel { position: absolute; left: 84px; top: 60px; width: 300px; z-index: 1000; background: var(--panel); border-radius: 10px;
     box-shadow: 0 4px 18px rgba(0,0,0,.2); display: none; }
   #markupPanel.toolOpen { display: block; }
+  .mkHead { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--ink-soft); margin: 4px 0 6px; }
   .mk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
   .mk-grid button, .mk-grid input { margin: 0; width: 100%; } .mk-grid input[type=color] { height: 34px; padding: 2px; }
   .mk.active { background: var(--navy); color: #fff; }
@@ -906,12 +907,19 @@
     <div class="tool-section">
       <h2>Markup</h2>
       <p class="hint">Draw on the map. Markups are included in the share link.</p>
+      <div class="mkHead">Draw</div>
       <div class="mk-grid">
         <button class="secondary mk" data-mk="point">Point</button><button class="secondary mk" data-mk="polyline">Line</button>
-        <button class="secondary mk" data-mk="polygon">Area</button><button class="secondary mk" data-mk="arrow">Arrow</button>
+        <button class="secondary mk" data-mk="polygon">Polygon</button><button class="secondary mk" data-mk="arrow">Arrow</button>
+        <button class="secondary mk" data-mk="rect">Rectangle</button><button class="secondary mk" data-mk="circle">Circle</button>
         <button class="secondary mk" data-mk="text">Text</button><input id="mkColor" type="color" value="#e03131" title="Color" />
       </div>
-      <label for="mkText">Text label (for Text tool)</label>
+      <div class="mkHead">Measure &amp; label</div>
+      <div class="mk-grid">
+        <button class="secondary mk" data-mk="dim">Distance</button><button class="secondary mk" data-mk="measarea">Area + size</button>
+        <button class="secondary mk" data-mk="leader">Leader label</button>
+      </div>
+      <label for="mkText">Label text (Text and Leader label)</label>
       <input id="mkText" type="text" placeholder="Label to place" />
       <button id="mkPdf" class="secondary">Export markup…</button>
       <button id="mkDone" class="secondary">Done drawing</button>
@@ -3622,10 +3630,11 @@ require([
       const sel = pf("basemapSelect"); const base = sel.options[sel.selectedIndex].text;
       const cols = 3, colW = (W - 2 * M) / cols, rowH = 0.22 * S, limit = H - 0.5 * S;
       let i = 0; font(0.12 * S);
-      const MK = { point: "Markup point", polyline: "Markup line", polygon: "Markup area", arrow: "Markup arrow", text: "Markup label" };
+      const MK = { point: "Markup point", polyline: "Markup line", polygon: "Markup area", arrow: "Markup arrow", text: "Markup label",
+        rect: "Markup rectangle", circle: "Markup circle", dim: "Distance", measarea: "Measured area", leader: "Leader label" };
       const mkSeen = {}, mkItems = [];
       if (pf("printMarkupLegend").checked) markupLayer.graphics.forEach(function (gr) {
-        const k = gr.attributes.kind; if (!mkSeen[k]) { mkSeen[k] = 1; mkItems.push({ t: MK[k] || "Markup", c: gr.attributes.color }); }
+        const k = gr.attributes.kind; if (!gr.attributes.aux && !mkSeen[k]) { mkSeen[k] = 1; mkItems.push({ t: MK[k] || "Markup", c: gr.attributes.color }); }
       });
       const all = items.map(function (l) { return { t: (l.title || "Layer") + (l.visible ? "" : " (off)"), c: layerSwatch(l) }; }).concat(mkItems, [{ t: "Basemap: " + base, c: null }]);
       all.forEach(function (it) {
@@ -3655,7 +3664,7 @@ require([
     const area = { x: fr.offsetLeft, y: fr.offsetTop, width: fr.offsetWidth, height: fr.offsetHeight };
     return applyCustomScale(d).then(waitUntilViewReady).then(function () {
       d.gPerIn = fr.offsetWidth * view.resolution * Math.cos(view.center.latitude * Math.PI / 180) / d.mapW; // ground meters per paper inch
-      return view.takeScreenshot({ area: area, width: Math.round(d.mapW * DPI), format: "png" });
+      return view.takeScreenshot({ area: area, width: Math.round(d.mapW * DPI), height: Math.round(d.mapH * DPI), format: "png" }); // both sides, or the image keeps the frame's on-screen height and gets stretched onto the page
     }).then(function (shot) {
       return new Promise(function (resolve, reject) {
         const img = new Image(); img.onload = function () { resolve(img); }; img.onerror = reject; img.src = shot.dataUrl;
@@ -4085,21 +4094,55 @@ const LCC = (function () {
     if (kind === "point") return { type: "simple-marker", style: "circle", size: 10, color: color, outline: { color: "#fff", width: 1.5 } };
     if (kind === "polyline") return { type: "simple-line", color: color, width: 3 };
     if (kind === "arrow") return { type: "simple-line", color: color, width: 3, marker: { type: "line-marker", style: "arrow", placement: "end", color: color } };
-    if (kind === "polygon") return { type: "simple-fill", color: color + "40", outline: { color: color, width: 2 } };
+    if (kind === "polygon" || kind === "rect" || kind === "circle" || kind === "measarea") return { type: "simple-fill", color: color + "40", outline: { color: color, width: 2 } };
+    if (kind === "dim") return { type: "simple-line", color: color, width: 2, marker: { type: "line-marker", style: "arrow", placement: "begin-end", color: color } };
+    if (kind === "leader") return { type: "simple-line", color: color, width: 1.5, marker: { type: "line-marker", style: "arrow", placement: "begin", color: color } };
     return { type: "text", text: text, color: color, haloColor: "#ffffff", haloSize: 2, font: { size: 13, weight: "bold" } };
   }
+  // A markup is one main graphic plus, for Distance / Area + size / Leader label, a text graphic (aux) sharing its gid:
+  // undo removes the pair together, and the share link stores only the main graphic (the text is rebuilt from it).
+  let mkGid = 0;
+  const fmtLen = function (ft) { return ft >= 5280 ? (ft / 5280).toFixed(2) + " mi" : Math.round(ft).toLocaleString() + " ft"; };
+  const fmtArea = function (sf) { const ac = sf / 43560; return ac >= 1 ? ac.toFixed(2) + " ac" : Math.round(sf).toLocaleString() + " sq ft (" + ac.toFixed(2) + " ac)"; };
+  function lineLabelAt(path) { // halfway along a path, with that segment's angle kept upright for the text
+    const seg = []; let tot = 0;
+    for (let i = 1; i < path.length; i++) { const L = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); seg.push(L); tot += L; }
+    let half = tot / 2, i = 0; while (i < seg.length - 1 && half > seg[i]) { half -= seg[i]; i++; }
+    const a = path[i], b = path[i + 1], t = seg[i] ? half / seg[i] : 0;
+    let ang = -Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; // TextSymbol angle turns clockwise
+    if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
+    return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, angle: ang };
+  }
   function mkAdd(geometry, kind, color, text) {
-    markupLayer.add(new Graphic({ geometry: geometry, symbol: mkSymbol(kind, color, text), attributes: { kind: kind, color: color, text: text || "" } }));
+    const gid = ++mkGid, sr = geometry.spatialReference;
+    const put = function (geom, sym, aux) { markupLayer.add(new Graphic({ geometry: geom, symbol: sym, attributes: { kind: kind, color: color, text: text || "", gid: gid, aux: !!aux } })); };
+    const lbl = function (t, extra) { return Object.assign({ type: "text", text: t, color: color, haloColor: "#ffffff", haloSize: 2, font: { size: 12, weight: "bold" } }, extra); };
+    put(geometry, mkSymbol(kind, color, text));
+    if (kind === "dim") {
+      const m = lineLabelAt(geometry.paths[0]);
+      put({ type: "point", x: m.x, y: m.y, spatialReference: sr }, lbl(fmtLen(geometryEngine.geodesicLength(geometry, "feet")), { angle: m.angle, yoffset: 7 }), true);
+    } else if (kind === "measarea") {
+      put(geometry.centroid, lbl(fmtArea(Math.abs(geometryEngine.geodesicArea(geometry, "square-feet")))), true);
+    } else if (kind === "leader") {
+      const p = geometry.paths[0], end = p[p.length - 1], right = end[0] >= p[p.length - 2][0];
+      put({ type: "point", x: end[0], y: end[1], spatialReference: sr }, lbl(text, { horizontalAlignment: right ? "left" : "right", xoffset: right ? 4 : -4, yoffset: -4, font: { size: 13, weight: "bold" } }), true);
+    }
   }
   function mkArm() {
     mkSvm.cancel();
     if (!mkTool || mkTool === "text") return;
-    mkSvm.create(mkTool === "arrow" ? "polyline" : mkTool);
+    mkSvm.create({ arrow: "polyline", dim: "polyline", leader: "polyline", measarea: "polygon", rect: "rectangle" }[mkTool] || mkTool);
   }
   function startMarkup(tool) {
     markupActive = true; mkTool = tool;
     document.querySelectorAll(".mk").forEach(function (b) { b.classList.toggle("active", b.dataset.mk === tool); });
-    mk("mkStatus").textContent = tool === "text" ? "Type a label, then click the map." : "Click the map to draw. Double-click to finish lines/areas.";
+    mk("mkStatus").textContent = {
+      text: "Type a label, then click the map.",
+      leader: "Type a label, click the spot to point at, then where the label goes. Double-click to finish.",
+      dim: "Click the start, any bends, then double-click the end. The length is labeled.",
+      measarea: "Click around the area and double-click to finish. The size is labeled.",
+      rect: "Drag to draw a rectangle.", circle: "Drag out from the center to draw a circle."
+    }[tool] || "Click the map to draw. Double-click to finish lines/areas.";
     mkArm();
   }
   function stopMarkup() {
@@ -4111,7 +4154,9 @@ const LCC = (function () {
     if (e.state !== "complete") return;
     const g = e.graphic, color = mk("mkColor").value, kind = mkTool;
     markupLayer.remove(g);            // replace the sketch's default-styled graphic with ours
-    if (kind) mkAdd(g.geometry, kind, color);
+    const t = mk("mkText").value.trim();
+    if (kind === "leader" && !t) mk("mkStatus").textContent = "Enter the label text first, then draw the leader.";
+    else if (kind) mkAdd(g.geometry, kind, color, kind === "leader" ? t : "");
     setTimeout(mkArm, 0);             // stay in the tool so several can be drawn
   });
   view.on("click", function (e) {
@@ -4122,7 +4167,10 @@ const LCC = (function () {
   });
   document.querySelectorAll(".mk").forEach(function (b) { b.addEventListener("click", function () { startMarkup(b.dataset.mk); }); });
   mk("mkDone").addEventListener("click", stopMarkup);
-  mk("mkUndo").addEventListener("click", function () { const g = markupLayer.graphics.getItemAt(markupLayer.graphics.length - 1); if (g) markupLayer.remove(g); });
+  mk("mkUndo").addEventListener("click", function () {
+    const last = markupLayer.graphics.getItemAt(markupLayer.graphics.length - 1); if (!last) return;
+    markupLayer.removeMany(markupLayer.graphics.filter(function (g) { return g.attributes.gid === last.attributes.gid; }));
+  });
   mk("mkClear").addEventListener("click", function () { markupLayer.removeAll(); });
 
   // share link: view, basemap, selected parcel and markups packed into the URL hash
@@ -4133,7 +4181,7 @@ const LCC = (function () {
       c: [Math.round(view.center.longitude * 1e5) / 1e5, Math.round(view.center.latitude * 1e5) / 1e5],
       s: Math.round(view.scale), b: mk("basemapSelect").value,
       p: selectedParcelGraphic ? selectedParcelGraphic.attributes[FIELD_PID] : null,
-      m: markupLayer.graphics.toArray().map(function (g) {
+      m: markupLayer.graphics.toArray().filter(function (g) { return !g.attributes.aux; }).map(function (g) {
         return { k: g.attributes.kind, c: g.attributes.color, t: g.attributes.text, g: JSON.parse(JSON.stringify(g.geometry.toJSON(), function (key, v) { return typeof v === "number" ? Math.round(v * 10) / 10 : v; })) };
       })
     };
