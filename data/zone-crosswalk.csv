@@ -1,0 +1,418 @@
+town,assessor_code,parcels,inside_map,category,category_share,map_zone,map_zone_share,second_category,second_share,flag
+Bozrah,CD,41,41,Commercial,0.902,C,0.902,Residential,0.049,
+Bozrah,CR,9,9,Mixed Use,0.889,CR,0.889,Commercial,0.111,
+Bozrah,HC,45,45,Commercial,0.867,HC,0.867,Single-family only,0.067,
+Bozrah,I-30,14,14,Industrial,1.0,I-30,1.0,,0,
+Bozrah,I-80,83,81,Industrial,0.926,I-80,0.926,Commercial,0.037,
+Bozrah,R-1,282,282,Single-family only,0.993,R-1,0.887,Residential,0.007,
+Bozrah,R-2,176,176,Residential,0.898,R-2,0.898,Single-family only,0.045,
+Bozrah,RU-1,698,698,Single-family only,0.991,RU-1,0.928,Residential,0.004,
+Colchester,AC,61,61,Commercial,1.0,AC,1.0,,0,
+Colchester,C,1,1,Mixed Use,1.0,TC,1.0,,0,few parcels
+Colchester,FD,61,61,Mixed Use,1.0,FD,1.0,,0,
+Colchester,R-60,1,1,Residential,1.0,RU,1.0,,0,few parcels
+Colchester,R30,7,7,Residential,0.857,SU,0.857,Mixed Use,0.143,
+Colchester,R40,2,2,Residential,1.0,RU,0.5,,0,few parcels
+Colchester,R60,13,13,Residential,1.0,RU,0.923,,0,
+Colchester,RU,4309,4309,Residential,1.0,RU,1.0,Commercial,0.0,
+Colchester,SU,1546,1546,Residential,0.999,SU,0.999,Mixed Use,0.001,
+Colchester,TC,470,470,Mixed Use,1.0,TC,1.0,,0,
+Colchester,WV,13,13,Mixed Use,1.0,WV,1.0,,0,
+Colchester,WV/RU,2,2,Mixed Use,0.5,WV,0.5,Residential,0.5,few parcels
+East Lyme,AC,1,1,Commercial,1.0,CA,1.0,,0,few parcels
+East Lyme,CA,511,511,Commercial,0.689,CA,0.687,Other,0.184,mixed
+East Lyme,CA/RU40,1,1,Single-family only,1.0,RU-40,1.0,,0,few parcels
+East Lyme,CB,120,119,Commercial,0.941,CB,0.79,Residential,0.034,
+East Lyme,CM,11,11,Commercial,1.0,CM,1.0,,0,
+East Lyme,GDPP,2,2,Mixed Use,1.0,GPDD,1.0,,0,few parcels
+East Lyme,IND,1,1,Industrial,1.0,LI,1.0,,0,few parcels
+East Lyme,L1,4,4,Industrial,0.75,LI,0.75,Single-family only,0.25,few parcels
+East Lyme,LI,165,165,Residential,0.667,AHD,0.667,Industrial,0.303,mixed
+East Lyme,R,3,3,Commercial,1.0,CA,1.0,,0,few parcels
+East Lyme,R10,1747,1747,Residential,0.906,R-10,0.906,Other,0.048,
+East Lyme,R12,1735,1728,Other,0.714,BPBA,0.336,Residential,0.274,mixed
+East Lyme,R120,24,24,Single-family only,0.917,RU-120,0.5,Other,0.083,
+East Lyme,R20,131,131,Commercial,0.702,CA,0.702,Other,0.298,mixed
+East Lyme,R40,4310,4310,Other,0.603,RU-40/20,0.594,Single-family only,0.324,mixed
+East Lyme,R54,1,1,Single-family only,1.0,RU-40,1.0,,0,few parcels
+East Lyme,R80,205,205,Single-family only,0.99,RU-80,0.976,Mixed Use,0.01,
+East Lyme,RU,3,3,Commercial,1.0,CA,1.0,,0,few parcels
+East Lyme,RU40,2,2,Other,1.0,RU-40/20,1.0,,0,few parcels
+East Lyme,RU80,8,8,Mixed Use,0.5,SU,0.5,Residential,0.5,mixed
+East Lyme,SU,72,72,Residential,0.681,SU-E,0.681,Commercial,0.264,mixed
+East Lyme,SU-E,44,44,Residential,0.977,SU-E,0.977,Single-family only,0.023,
+East Lyme,T40,1,1,Other,1.0,RU-40/20,1.0,,0,few parcels
+East Lyme,cm,1,1,Commercial,1.0,CM,1.0,,0,few parcels
+East Lyme,r10,1,1,Residential,1.0,R-10,1.0,,0,few parcels
+East Lyme,r40,1,1,Commercial,1.0,CA,1.0,,0,few parcels
+Franklin,C-1,57,57,Commercial,0.702,C-1,0.561,Residential,0.298,mixed
+Franklin,C-2,128,128,Commercial,0.852,C-2,0.82,Residential,0.102,
+Franklin,IND,23,23,Industrial,0.913,I,0.913,Commercial,0.087,
+Franklin,PRDD,12,12,Mixed Use,0.917,PRDD,0.917,Residential,0.083,
+Franklin,R080,659,652,Residential,0.986,R-80,0.968,Commercial,0.006,
+Franklin,R120,201,197,Residential,0.99,R-120,0.98,Commercial,0.01,
+Griswold,B,1,1,Residential,1.0,R-40,1.0,,0,few parcels
+Griswold,B-C,45,37,Mixed Use,0.973,C,0.973,Other,0.027,
+Griswold,B-I,12,11,Industrial,0.818,I,0.818,Other,0.182,
+Griswold,B-R,14,2,Residential,0.5,R-40,0.5,Other,0.5,few parcels
+Griswold,B-RC,5,5,Other,0.6,RC,0.6,Residential,0.4,mixed
+Griswold,B-RM,1,1,Other,1.0,RMF,1.0,,0,few parcels
+Griswold,BC,24,21,Mixed Use,0.952,C,0.952,Other,0.048,
+Griswold,BI,17,16,Industrial,0.5,I,0.5,Other,0.375,mixed
+Griswold,BP,12,12,Industrial,1.0,BP,1.0,,0,
+Griswold,BR,476,72,Other,0.597,RMF,0.389,Residential,0.292,mixed
+Griswold,BRC,136,133,Other,0.992,RC,0.985,Residential,0.008,
+Griswold,BRM,41,38,Other,0.895,RMF,0.895,Industrial,0.053,
+Griswold,BRM1,1,1,Other,1.0,RMF,1.0,,0,few parcels
+Griswold,BRMI,1,1,Other,1.0,RMF,1.0,,0,few parcels
+Griswold,C,1,1,Mixed Use,1.0,C,1.0,,0,few parcels
+Griswold,C-1,38,37,Mixed Use,0.919,C,0.919,Residential,0.081,
+Griswold,C-2,10,10,Mixed Use,0.9,C,0.9,Residential,0.1,
+Griswold,C-I,1,1,Mixed Use,1.0,C,1.0,,0,few parcels
+Griswold,C1,88,88,Mixed Use,0.989,C,0.989,Residential,0.011,
+Griswold,C2,32,32,Mixed Use,1.0,C,1.0,,0,
+Griswold,I,8,8,Other,0.625,BI,0.375,Industrial,0.375,mixed
+Griswold,OSPR,26,26,Open Space,1.0,OSPR,1.0,,0,
+Griswold,R-20,1,1,Residential,1.0,R-40,1.0,,0,few parcels
+Griswold,R-40,4,4,Residential,1.0,R-60,0.75,,0,few parcels
+Griswold,R-60,7,7,Residential,0.714,R-60,0.571,Mixed Use,0.143,mixed
+Griswold,R-80,5,5,Residential,1.0,R-80,1.0,,0,
+Griswold,R20,11,11,Residential,1.0,R-60,1.0,,0,
+Griswold,R40,689,688,Residential,0.99,R-40,0.794,Open Space,0.006,
+Griswold,R50,1,1,Residential,1.0,R-80,1.0,,0,few parcels
+Griswold,R60,1885,1876,Residential,0.992,R-60,0.972,Mixed Use,0.006,
+Griswold,R60/80,1,1,Mixed Use,1.0,C,1.0,,0,few parcels
+Griswold,R80,839,835,Residential,0.992,R-80,0.926,Open Space,0.007,
+Griswold,R8O,1,1,Residential,1.0,R-80,1.0,,0,few parcels
+Griswold,Water,2,0,,0,,0,,0,no parcels inside the zoning map
+Griswold,r60,1,1,Residential,1.0,R-60,1.0,,0,few parcels
+Groton,CM,2,2,Mixed Use,1.0,CM,1.0,,0,few parcels
+Groton,CN,119,119,Commercial,1.0,CN,1.0,,0,
+Groton,CR,168,167,Commercial,0.976,CR,0.976,Residential,0.024,
+Groton,CV,9,8,Open Space,1.0,CV,1.0,,0,
+Groton,FC,109,109,Mixed Use,1.0,FCD,1.0,,0,
+Groton,GC,128,128,Mixed Use,0.633,GC,1.0,Open Space,0.367,mixed
+Groton,GR,14,14,Open Space,0.929,GR,0.929,Residential,0.071,
+Groton,I/T,18,18,Industrial,1.0,IT,0.944,,0,
+Groton,IG,66,65,Industrial,1.0,IG,1.0,,0,
+Groton,IM,97,97,Industrial,1.0,IM,1.0,,0,
+Groton,MDD,58,57,Mixed Use,1.0,MDD,1.0,,0,
+Groton,MTC,61,61,Mixed Use,1.0,MTC,1.0,,0,
+Groton,MVC,116,115,Mixed Use,1.0,MVC,1.0,,0,
+Groton,R,660,656,Single-family only,0.998,R,0.997,Open Space,0.002,
+Groton,R-12,1271,1270,Residential,0.913,R-12,1.0,Single-family only,0.087,
+Groton,R-20,313,312,Single-family only,1.0,R-20,1.0,,0,
+Groton,R-40,176,176,Single-family only,1.0,R-40,0.994,,0,
+Groton,R-7,103,103,Residential,1.0,R-7,1.0,,0,
+Groton,R12,36,36,Residential,1.0,R-12,1.0,,0,
+Groton,R51,552,552,Residential,1.0,R-5.1,0.996,,0,
+Groton,R52,881,881,Residential,0.999,R-5.2,0.998,Mixed Use,0.001,
+Groton,R8,518,517,Residential,0.998,R-8,0.985,Industrial,0.002,
+Groton,RM,99,99,Residential,1.0,RM,1.0,,0,
+Groton,ROS,12,12,Open Space,1.0,ROS,1.0,,0,
+Groton,RS-12,1946,1943,Single-family only,1.0,RS-12,1.0,,0,
+Groton,RS-20,996,995,Single-family only,0.999,RS-20,0.999,Open Space,0.001,
+Groton,RU-20,689,689,Residential,1.0,RU-20,1.0,,0,
+Groton,RU-40,1014,1013,Residential,1.0,RU-40,1.0,,0,
+Groton,RU-80,209,207,Residential,1.0,RU-80,1.0,,0,
+Groton,RV,262,262,Single-family only,1.0,RV,1.0,,0,
+Groton,TC,20,20,Industrial,1.0,TC,1.0,,0,
+Groton,VC,3,3,Commercial,1.0,VC,1.0,,0,few parcels
+Groton,WBR,79,79,Mixed Use,0.987,WBR,0.987,Residential,0.013,
+Groton,WC,14,13,Commercial,0.923,WC,0.923,Single-family only,0.077,
+Groton,WW,13,13,Commercial,1.0,WW,1.0,,0,
+Lebanon,0,1,1,Single-family only,1.0,L,1.0,,0,few parcels
+Lebanon,B,45,45,Commercial,0.778,B,0.778,Residential,0.156,mixed
+Lebanon,C,1,1,Commercial,1.0,B,1.0,,0,few parcels
+Lebanon,I,28,28,Industrial,0.75,I,0.75,Residential,0.107,mixed
+Lebanon,L,781,780,Single-family only,0.955,L,0.955,Residential,0.044,
+Lebanon,R,1,1,Residential,1.0,RA,1.0,,0,few parcels
+Lebanon,R030,3,3,Residential,1.0,RA,1.0,,0,few parcels
+Lebanon,R080,70,70,Residential,0.986,RA,0.986,Single-family only,0.014,
+Lebanon,R80,1,1,Residential,1.0,RA,1.0,,0,few parcels
+Lebanon,R808,1,1,Residential,1.0,RA,1.0,,0,few parcels
+Lebanon,RA,2800,2792,Residential,0.963,RA,0.963,Agricultural,0.028,
+Lebanon,RA80,1,1,Residential,1.0,RA,1.0,,0,few parcels
+Lebanon,RS,4,4,Residential,1.0,RSR,1.0,,0,few parcels
+Lebanon,VBD,37,37,Mixed Use,0.811,VBD,0.703,Residential,0.108,
+Lebanon,VGD,58,58,Mixed Use,0.707,VGD,0.707,Residential,0.259,mixed
+Lebanon,VRA,3,3,Mixed Use,0.667,VGD,0.667,Residential,0.333,few parcels
+Lebanon,W,1,1,Residential,1.0,RA,1.0,,0,few parcels
+Ledyard,CIP,49,49,Commercial,1.0,CIP,1.0,,0,
+Ledyard,CM,10,10,Commercial,1.0,CM,1.0,,0,
+Ledyard,GFDD,87,87,Mixed Use,0.989,GFDD,0.989,Commercial,0.011,
+Ledyard,I,12,12,Industrial,1.0,I,1.0,,0,
+Ledyard,LCDD,53,53,Mixed Use,0.981,LCDD,0.962,Residential,0.019,
+Ledyard,LCTD,13,13,Mixed Use,1.0,LCTD,1.0,,0,
+Ledyard,LCV1,1,1,Mixed Use,1.0,LCDD,1.0,,0,few parcels
+Ledyard,MFDD,11,11,Residential,1.0,MFDD,1.0,,0,
+Ledyard,MFVD,1,1,Residential,1.0,MFDD,1.0,,0,few parcels
+Ledyard,NC,9,9,Commercial,0.889,NC,0.889,Residential,0.111,
+Ledyard,R20,2083,2081,Residential,1.0,R-20,1.0,,0,
+Ledyard,R40,2055,2054,Residential,1.0,R-40,0.999,,0,
+Ledyard,R60,1837,1834,Residential,0.999,R-60,0.998,Commercial,0.001,
+Ledyard,RCCD,25,25,Commercial,0.96,RCCD,0.96,Residential,0.04,
+Ledyard,RM40,1,1,Residential,1.0,R-40,1.0,,0,few parcels
+Lisbon,BV-1,16,16,Commercial,0.75,BV-II,0.75,Residential,0.25,mixed
+Lisbon,BV-2,18,18,Commercial,0.889,BV-II,0.889,Industrial,0.111,
+Lisbon,BV-3,1,1,Commercial,1.0,BV-III,1.0,,0,few parcels
+Lisbon,BV-4,6,6,Commercial,1.0,BV-IV,1.0,,0,
+Lisbon,IP-1,20,19,Industrial,0.947,IP,0.526,Residential,0.053,
+Lisbon,IP-2,7,7,Industrial,1.0,IP,1.0,,0,
+Lisbon,R-40,1154,1152,Residential,0.996,R-40,0.949,Commercial,0.003,
+Lisbon,R-60,505,505,Residential,0.992,R-60,0.865,Industrial,0.008,
+Lisbon,R-80,194,194,Residential,1.0,R-80,0.897,,0,
+Montville,C-1,169,169,Commercial,0.97,C-1,0.964,Single-family only,0.024,
+Montville,C-2,45,45,Commercial,0.956,C-2,0.956,Institutional,0.022,
+Montville,C-3,11,11,Single-family only,0.727,R-20,0.727,Commercial,0.273,mixed
+Montville,C1/OZ,9,9,Commercial,1.0,C-1,1.0,,0,
+Montville,C2/OZ,18,18,Commercial,1.0,C-2,0.944,,0,
+Montville,C3/OZ,2,2,Single-family only,1.0,R-120,1.0,,0,few parcels
+Montville,GOV,34,33,Institutional,0.879,G,0.879,Industrial,0.061,
+Montville,IND,71,70,Industrial,0.971,I,0.971,Other,0.014,
+Montville,LI,103,103,Mixed Use,0.981,LI,0.981,Commercial,0.01,
+Montville,OS,72,72,Open Space,0.875,OS,0.875,Single-family only,0.111,
+Montville,OS/OZ,1,1,Open Space,1.0,OS,1.0,,0,few parcels
+Montville,R120,902,901,Single-family only,0.982,R-120,0.931,Residential,0.01,
+Montville,R120Z,13,13,Single-family only,1.0,R-120,1.0,,0,
+Montville,R20,3318,3316,Single-family only,0.995,R-20,0.994,Other,0.003,
+Montville,R20-M,27,27,Residential,1.0,R-20-M,1.0,,0,
+Montville,R20OZ,3,3,Single-family only,1.0,R-20,0.667,,0,few parcels
+Montville,R40,2054,2052,Single-family only,0.999,R-40,0.998,Mixed Use,0.0,
+Montville,R40OZ,1,1,Single-family only,1.0,R-40,1.0,,0,few parcels
+Montville,R80,594,592,Single-family only,1.0,R-80,0.995,,0,
+Montville,RSRVT,44,43,Other,1.0,Annex,1.0,,0,
+Montville,WRP,355,355,Mixed Use,0.989,WRP-160,0.989,Single-family only,0.008,
+New London,C-1,523,522,Commercial,0.939,C-1,0.925,Residential,0.059,
+New London,C-2,82,82,Commercial,0.988,C-2,0.988,Residential,0.012,
+New London,CBD1,186,186,Commercial,0.995,CBD-1,0.989,Mixed Use,0.005,
+New London,CBD2,62,62,Commercial,1.0,CBD-2,1.0,,0,
+New London,INST,40,40,Institutional,0.9,INST,0.9,Residential,0.05,
+New London,LI-0,3,3,Industrial,0.667,LI-O,0.667,Commercial,0.333,few parcels
+New London,LI-O,42,42,Industrial,0.595,LI-O,0.595,Commercial,0.381,mixed
+New London,MD,11,10,Commercial,0.9,MD,0.9,Open Space,0.1,
+New London,NB,76,76,Commercial,0.868,NB,0.474,Residential,0.105,
+New London,OS,17,16,Open Space,0.875,OS,0.875,Residential,0.125,
+New London,R-1,1780,1779,Single-family only,0.901,R-1,0.898,Residential,0.062,
+New London,R-1A,1337,1334,Single-family only,0.98,R-1A,0.978,Residential,0.019,
+New London,R-2,1838,1838,Residential,0.986,R-2,0.981,Commercial,0.007,
+New London,R-3,710,709,Residential,0.979,R-3,0.952,Commercial,0.011,
+New London,R-4,93,93,Mixed Use,0.849,R-4,0.849,Residential,0.097,
+New London,R1,6,6,Single-family only,0.667,R-1,0.667,Commercial,0.167,mixed
+New London,R1A,2,2,Single-family only,1.0,R-1A,1.0,,0,few parcels
+New London,R2,3,3,Residential,0.667,R-2,0.667,Commercial,0.333,few parcels
+New London,R4,1,1,Industrial,1.0,LI-O,1.0,,0,few parcels
+New London,RI-A,1,1,Single-family only,1.0,R-1A,1.0,,0,few parcels
+New London,WC-1,4,4,Mixed Use,0.75,WD,0.75,Industrial,0.25,few parcels
+New London,WC-I,136,135,Commercial,0.956,WCI-2,0.941,Mixed Use,0.037,
+New London,WCI1,22,21,Commercial,0.952,WCI-1,0.905,Institutional,0.048,
+New London,WCI2,24,24,Commercial,1.0,WCI-2,0.917,,0,
+New London,WD,65,63,Mixed Use,0.984,WD,0.984,Commercial,0.016,
+North Stonington,C,16,16,Commercial,0.938,C,0.938,Residential,0.062,
+North Stonington,EDD,70,70,Mixed Use,1.0,ED,1.0,,0,
+North Stonington,HC,26,26,Commercial,1.0,HC,1.0,,0,
+North Stonington,I,26,26,Industrial,1.0,I,1.0,,0,
+North Stonington,R40,667,667,Residential,1.0,R-40,0.997,,0,
+North Stonington,R60,348,348,Residential,1.0,R-60,0.994,,0,
+North Stonington,R80,1879,1879,Residential,0.997,R-80,0.996,Commercial,0.003,
+North Stonington,RC,32,32,Commercial,0.938,RC,0.938,Residential,0.031,
+North Stonington,VC,2,2,Commercial,1.0,VC,1.0,,0,few parcels
+Norwich,BP,187,187,Commercial,0.866,BP,0.866,Residential,0.128,
+Norwich,BP R40,4,4,Commercial,1.0,BP,1.0,,0,few parcels
+Norwich,BP/GC,1,1,Commercial,1.0,BP,1.0,,0,few parcels
+Norwich,BP/R40,5,5,Commercial,0.6,BP,0.6,Single-family only,0.4,mixed
+Norwich,CC,235,235,Mixed Use,0.894,CC,0.894,Residential,0.102,
+Norwich,CC/MF,2,2,Mixed Use,0.5,CC,0.5,Residential,0.5,few parcels
+Norwich,CC/NC,1,1,Mixed Use,1.0,NC,1.0,,0,few parcels
+Norwich,CC/WD,1,1,Mixed Use,1.0,CC,1.0,,0,few parcels
+Norwich,GC,910,909,Commercial,0.712,GC,0.711,Residential,0.129,mixed
+Norwich,GC/MF,17,17,Commercial,0.588,GC,0.588,Residential,0.412,mixed
+Norwich,GC/NC,3,3,Commercial,1.0,GC,1.0,,0,few parcels
+Norwich,GC/R10,16,16,Commercial,1.0,GC,1.0,,0,
+Norwich,GC/R20,11,11,Commercial,0.727,GC,0.727,Single-family only,0.273,mixed
+Norwich,GC/WD,2,2,Mixed Use,1.0,WD,1.0,,0,few parcels
+Norwich,I,20,20,Industrial,1.0,IPMR,1.0,,0,
+Norwich,I-R40,2,2,Industrial,1.0,IPMR,1.0,,0,few parcels
+Norwich,I/R40,2,2,Industrial,1.0,IPMR,1.0,,0,few parcels
+Norwich,ID,7,7,Industrial,1.0,IPMR,1.0,,0,
+Norwich,MF,3810,3810,Residential,0.993,MF,0.993,Mixed Use,0.006,
+Norwich,MF R10,6,6,Residential,1.0,MF,1.0,,0,
+Norwich,MF R40,1,1,Residential,1.0,MF,1.0,,0,few parcels
+Norwich,MF-5,1,1,Residential,1.0,MF,1.0,,0,few parcels
+Norwich,MF/BP,1,1,Residential,1.0,MF,1.0,,0,few parcels
+Norwich,MF/CC,3,3,Residential,1.0,MF,1.0,,0,few parcels
+Norwich,MF/GC,2,2,Residential,1.0,MF,1.0,,0,few parcels
+Norwich,MF/NC,2,2,Residential,1.0,MF,1.0,,0,few parcels
+Norwich,MF/R10,30,30,Residential,1.0,MF,1.0,,0,
+Norwich,MF/R20,15,15,Residential,0.667,MF,0.667,Single-family only,0.333,mixed
+Norwich,MF/R40,5,5,Single-family only,0.8,R-40,0.8,Residential,0.2,
+Norwich,MF/WD,6,6,Residential,1.0,MF,1.0,,0,
+Norwich,MF5,2,2,Residential,1.0,MF,1.0,,0,few parcels
+Norwich,MF8,8,8,Residential,1.0,MF,1.0,,0,
+Norwich,N/C,1,1,Mixed Use,1.0,NC,1.0,,0,few parcels
+Norwich,NC,341,341,Mixed Use,0.953,NC,0.935,Residential,0.029,
+Norwich,NC/CC,1,1,Mixed Use,1.0,NC,1.0,,0,few parcels
+Norwich,NC/GC,6,6,Mixed Use,0.5,NC,0.5,Commercial,0.5,mixed
+Norwich,NC/MF,1,1,Mixed Use,1.0,NC,1.0,,0,few parcels
+Norwich,NC/R20,9,9,Mixed Use,0.778,NC,0.778,Single-family only,0.222,mixed
+Norwich,PC,696,696,Commercial,0.987,RC,0.987,Single-family only,0.013,
+Norwich,PDD,26,26,Mixed Use,0.962,PDD,0.962,Commercial,0.038,
+Norwich,PPD,2,2,Mixed Use,1.0,PDD,1.0,,0,few parcels
+Norwich,R-20,185,185,Single-family only,0.984,R-20,0.978,Residential,0.016,
+Norwich,R-40,99,99,Single-family only,0.99,R-40,0.99,Residential,0.01,
+Norwich,R-80,52,52,Single-family only,1.0,R-80,1.0,,0,
+Norwich,R0S,1,1,Institutional,1.0,GFZ,1.0,,0,few parcels
+Norwich,R10/GC,1,1,Commercial,1.0,GC,1.0,,0,few parcels
+Norwich,R20,3230,3230,Single-family only,1.0,R-20,0.999,Commercial,0.0,
+Norwich,R20.,4,4,Single-family only,1.0,R-20,1.0,,0,few parcels
+Norwich,R20/GC,5,5,Single-family only,0.6,R-20,0.6,Commercial,0.4,mixed
+Norwich,R20/MF,11,11,Single-family only,0.909,R-20,0.909,Residential,0.091,
+Norwich,R20/NC,2,2,Mixed Use,0.5,NC,0.5,Single-family only,0.5,few parcels
+Norwich,R20/R40,34,34,Single-family only,1.0,R-40,0.676,,0,
+Norwich,R20/R80,3,3,Single-family only,1.0,R-20,1.0,,0,few parcels
+Norwich,R20/ROS,3,3,Single-family only,1.0,R-20,1.0,,0,few parcels
+Norwich,R25,1,1,Single-family only,1.0,R-40,1.0,,0,few parcels
+Norwich,R40,2738,2738,Single-family only,0.999,R-40,0.999,Commercial,0.001,
+Norwich,R40/BP,10,10,Commercial,0.5,BP,0.5,Single-family only,0.5,mixed
+Norwich,R40/MF,3,3,Single-family only,1.0,R-40,1.0,,0,few parcels
+Norwich,R40/NC,1,1,Single-family only,1.0,R-40,1.0,,0,few parcels
+Norwich,R40/R20,8,8,Single-family only,1.0,R-40,0.875,,0,
+Norwich,R40/R80,3,3,Single-family only,1.0,R-40,0.667,,0,few parcels
+Norwich,R40/ROS,1,1,Single-family only,1.0,R-40,1.0,,0,few parcels
+Norwich,R80,731,731,Single-family only,0.997,R-80,0.997,Institutional,0.003,
+Norwich,R80/GC,1,1,Single-family only,1.0,R-80,1.0,,0,few parcels
+Norwich,R80/PC,2,2,Single-family only,1.0,R-80,1.0,,0,few parcels
+Norwich,R80/R20,5,5,Single-family only,1.0,R-80,1.0,,0,
+Norwich,R80/R40,2,2,Single-family only,1.0,R-80,1.0,,0,few parcels
+Norwich,ROS,38,38,Institutional,0.711,GFZ,0.711,Single-family only,0.289,mixed
+Norwich,ROS/IND,1,1,Institutional,1.0,GFZ,1.0,,0,few parcels
+Norwich,WD,154,154,Mixed Use,1.0,WD,1.0,,0,
+Norwich,mf,1,1,Residential,1.0,MF,1.0,,0,few parcels
+Norwich,r20,1,1,Single-family only,1.0,R-20,1.0,,0,few parcels
+Preston,C,1,1,Single-family only,1.0,R-40,1.0,,0,few parcels
+Preston,C-1,29,29,Commercial,0.793,C-1,0.793,Single-family only,0.207,mixed
+Preston,I,33,33,Industrial,0.97,PI,0.97,Single-family only,0.03,
+Preston,IND,3,3,Industrial,0.667,PI,0.667,Commercial,0.333,few parcels
+Preston,R-12,2,2,Single-family only,1.0,R-120,1.0,,0,few parcels
+Preston,R-120,36,36,Single-family only,1.0,R-120,1.0,,0,
+Preston,R-40,324,324,Single-family only,0.96,R-40,0.954,Commercial,0.028,
+Preston,R-60,1600,1600,Single-family only,0.892,R-60,0.873,Other,0.083,
+Preston,R-80,228,228,Single-family only,0.991,R-80,0.991,Commercial,0.004,
+Preston,R40,3,3,Commercial,1.0,TRD,0.667,,0,few parcels
+Preston,R60,19,19,Single-family only,0.684,R-60,0.579,Other,0.211,mixed
+Preston,R80,2,2,Single-family only,1.0,R-80,1.0,,0,few parcels
+Preston,RC,45,45,Commercial,0.978,RC,0.978,Single-family only,0.022,
+Preston,RS,49,49,Other,0.592,R-S,0.592,Mixed Use,0.286,mixed
+Preston,RS-1,1,1,Other,1.0,R-S,1.0,,0,few parcels
+Preston,RS-I,6,6,Other,1.0,R-S,1.0,,0,
+Preston,TRD,2,2,Commercial,1.0,C-1,1.0,,0,few parcels
+Preston,TRDD,24,24,Commercial,0.958,TRD,0.75,Single-family only,0.042,
+Salem,ARR,1,1,Residential,1.0,RuA,1.0,,0,few parcels
+Salem,B,28,28,Other,0.821,Business,0.821,Commercial,0.143,
+Salem,FUA,1,1,Residential,1.0,RuA,1.0,,0,few parcels
+Salem,HC,15,15,Commercial,0.6,HiCom,0.6,Residential,0.4,mixed
+Salem,I,16,16,Industrial,0.75,Industrial,0.75,Residential,0.188,mixed
+Salem,R,1,1,Single-family only,1.0,Res-A,1.0,,0,few parcels
+Salem,R-2,1,1,Industrial,1.0,Industrial,1.0,,0,few parcels
+Salem,RA,322,322,Single-family only,0.938,Res-A,0.637,Residential,0.056,
+Salem,RB,1,1,Residential,1.0,RuA,1.0,,0,few parcels
+Salem,RUA,1423,1423,Residential,0.975,RuA,0.954,Single-family only,0.013,
+Salem,RUB,70,70,Residential,0.971,RuB,0.743,Single-family only,0.014,
+Salem,SBA,2,2,Commercial,1.0,Spec Bus A,1.0,,0,few parcels
+Salem,SR,9,9,Single-family only,1.0,SR,1.0,,0,
+Salem,SR YR,1,1,Single-family only,1.0,SR,1.0,,0,few parcels
+Sprague,BD,21,21,Mixed Use,0.857,BEDZ,0.667,Open Space,0.095,
+Sprague,BV,260,260,Mixed Use,0.919,BVZ,0.919,Single-family only,0.058,
+Sprague,C-1,1,1,Mixed Use,1.0,BEDZ,1.0,,0,few parcels
+Sprague,C-2,1,1,Mixed Use,1.0,BVZ,1.0,,0,few parcels
+Sprague,CELLSITE,1,1,Open Space,1.0,R-120,1.0,,0,few parcels
+Sprague,HV,97,97,Mixed Use,0.794,HVZ,0.794,Single-family only,0.093,mixed
+Sprague,I,27,27,Industrial,0.519,I,0.519,Open Space,0.296,mixed
+Sprague,R-120,68,67,Open Space,0.985,R-120,0.985,Single-family only,0.015,
+Sprague,R-20,6,6,Single-family only,0.667,R-80,0.667,Mixed Use,0.167,mixed
+Sprague,R-40,1,1,Open Space,1.0,R-120,1.0,,0,few parcels
+Sprague,R-80,660,660,Single-family only,0.736,R-80,0.736,Open Space,0.259,mixed
+Sprague,R7.5,2,2,Mixed Use,1.0,BVZ,1.0,,0,few parcels
+Sprague,R80,3,3,Open Space,0.667,R-120,0.667,Single-family only,0.333,few parcels
+Sprague,VV,81,80,Mixed Use,0.938,VVZ,0.938,Open Space,0.037,
+Stonington,9090,1,1,Single-family only,1.0,RA-40,1.0,,0,few parcels
+Stonington,C,1,1,Commercial,1.0,GC-60,1.0,,0,few parcels
+Stonington,DB5,4,0,,0,,0,,0,no parcels inside the zoning map
+Stonington,GC60,2,2,Commercial,1.0,GC-60,1.0,,0,few parcels
+Stonington,LS5,2,2,Commercial,1.0,LS-5,1.0,,0,few parcels
+Stonington,PVS,1,0,,0,,0,,0,no parcels inside the zoning map
+Stonington,RC-120,1,1,Single-family only,1.0,RC-120,1.0,,0,few parcels
+Waterford,C G,2,2,Mixed Use,1.0,C-G,1.0,,0,few parcels
+Waterford,C-G,194,193,Mixed Use,0.959,C-G,0.922,Single-family only,0.021,
+Waterford,C-MF,327,327,Mixed Use,0.997,C-MF,0.991,Single-family only,0.003,
+Waterford,C-R,17,17,Commercial,0.941,C-R,0.941,Industrial,0.059,
+Waterford,C-T,221,221,Mixed Use,0.855,CT-MF,0.67,Single-family only,0.145,
+Waterford,CT-MF,3,3,Mixed Use,1.0,CT-MF,1.0,,0,few parcels
+Waterford,I-C,12,12,Industrial,1.0,I-C,1.0,,0,
+Waterford,I-G,77,77,Industrial,0.948,I-G,0.935,Mixed Use,0.039,
+Waterford,I-MF,9,9,Mixed Use,1.0,I-MF,0.889,,0,
+Waterford,IP-1,35,35,Industrial,0.914,IP-1,0.914,Mixed Use,0.086,
+Waterford,IP-3,16,16,Mixed Use,1.0,IP-3,1.0,,0,
+Waterford,NB,65,64,Mixed Use,0.953,NB,0.953,Single-family only,0.047,
+Waterford,NBPO,11,11,Mixed Use,1.0,NBPO,1.0,,0,
+Waterford,NBPOW,2,2,Mixed Use,1.0,NBPO,1.0,,0,few parcels
+Waterford,NBW,7,7,Mixed Use,0.857,NB,0.857,Single-family only,0.143,
+Waterford,OS,12,12,Open Space,0.917,OS,0.917,Single-family only,0.083,
+Waterford,OS  W,4,4,Open Space,1.0,OS,1.0,,0,few parcels
+Waterford,OS W,1,1,Open Space,1.0,OS,1.0,,0,few parcels
+Waterford,OSW,6,6,Open Space,1.0,OS,1.0,,0,
+Waterford,PDD-2,1,1,Industrial,1.0,I-G,1.0,,0,few parcels
+Waterford,R-120,2,2,Single-family only,1.0,RU-120,1.0,,0,few parcels
+Waterford,R-20,4058,4055,Single-family only,0.997,R-20,0.992,Mixed Use,0.002,
+Waterford,R-20W,249,247,Single-family only,1.0,R-20,1.0,,0,
+Waterford,R-40,1684,1684,Single-family only,0.996,R-40,0.985,Mixed Use,0.002,
+Waterford,R-40W,86,86,Single-family only,1.0,R-40,0.988,,0,
+Waterford,R-MF,91,91,Residential,0.967,R-MF,0.967,Mixed Use,0.022,
+Waterford,R120W,1,1,Single-family only,1.0,RU-120,1.0,,0,few parcels
+Waterford,RU-120,1,1,Single-family only,1.0,RU-120,1.0,,0,few parcels
+Waterford,RU120,472,471,Single-family only,0.994,RU-120,0.985,Mixed Use,0.004,
+Waterford,RU120W,1,1,Single-family only,1.0,RU-120,1.0,,0,few parcels
+Waterford,RU12W,29,29,Single-family only,1.0,RU-120,1.0,,0,
+Waterford,SDD,5,5,Mixed Use,1.0,SDD,1.0,,0,
+Waterford,SPD,1,1,Other,1.0,SPD,1.0,,0,few parcels
+Waterford,VR-10,413,413,Single-family only,1.0,VR-10,0.988,,0,
+Waterford,VR-15,215,215,Single-family only,0.991,VR-15,0.981,Mixed Use,0.005,
+Waterford,VR-75,532,532,Single-family only,1.0,VR-7.5,0.998,,0,
+Waterford,VR10W,56,55,Single-family only,1.0,VR-10,0.982,,0,
+Waterford,VR15,1,1,Single-family only,1.0,VR-15,1.0,,0,few parcels
+Waterford,VR15W,59,59,Single-family only,1.0,VR-15,1.0,,0,
+Waterford,VR75,1,1,Single-family only,1.0,VR-7.5,1.0,,0,few parcels
+Waterford,VR75W,76,76,Single-family only,1.0,VR-7.5,1.0,,0,
+Waterford,WD,147,147,Mixed Use,0.83,WD,0.558,Single-family only,0.17,
+Waterford,WD  W,1,1,Mixed Use,1.0,WD,1.0,,0,few parcels
+Waterford,WDW,14,14,Mixed Use,0.929,MPD,0.571,Open Space,0.071,
+Windham,B1,89,89,Mixed Use,1.0,B-1,0.989,,0,
+Windham,B1A,106,106,Mixed Use,1.0,B-1A,1.0,,0,
+Windham,B2,71,71,Mixed Use,0.986,B-2,0.986,Commercial,0.014,
+Windham,B2A,28,28,Mixed Use,1.0,B-2A,1.0,,0,
+Windham,B3,135,135,Commercial,1.0,B-3,1.0,,0,
+Windham,B4,12,12,Commercial,0.917,B-4,0.917,Residential,0.083,
+Windham,C1,55,55,Commercial,0.982,C-1,0.982,Industrial,0.018,
+Windham,C2,104,104,Commercial,0.99,C-2,0.99,Residential,0.01,
+Windham,C2A,14,14,Commercial,1.0,C-2A,1.0,,0,
+Windham,C4,23,23,Commercial,1.0,C4,1.0,,0,
+Windham,M1,60,60,Industrial,0.717,M-1a,0.383,Commercial,0.217,mixed
+Windham,M2,47,47,Industrial,0.979,M-2,0.894,Residential,0.021,
+Windham,M3,24,24,Industrial,0.958,M-3,0.917,Mixed Use,0.042,
+Windham,M4,30,30,Industrial,0.967,M-4,0.967,Mixed Use,0.033,
+Windham,NPR1,158,158,Single-family only,0.981,NPR-1,0.981,Residential,0.019,
+Windham,NPR2,1065,1065,Single-family only,0.998,NPR-2,0.998,Industrial,0.002,
+Windham,PDD1,62,62,Mixed Use,0.984,PDD1,0.984,Commercial,0.016,
+Windham,PDD2,1,1,Mixed Use,1.0,PDD5,1.0,,0,few parcels
+Windham,PDD3,2,2,Mixed Use,1.0,PDD3,1.0,,0,few parcels
+Windham,PDD4,1,1,Mixed Use,1.0,PDD4,1.0,,0,few parcels
+Windham,PDD5,2,2,Mixed Use,1.0,PDD2,0.5,,0,few parcels
+Windham,R1,1051,1051,Single-family only,0.996,R-1,0.996,Residential,0.003,
+Windham,R2,383,383,Residential,0.992,R-2,0.992,Commercial,0.005,
+Windham,R3,837,837,Residential,0.995,R-3,0.995,Single-family only,0.002,
+Windham,R4,1501,1501,Single-family only,0.999,R-4,0.997,Residential,0.001,
+Windham,R5,202,202,Residential,0.995,R-5,0.995,Single-family only,0.005,
+Windham,R6,85,85,Residential,1.0,R-6,1.0,,0,
+Windham,RL,33,33,Open Space,0.97,RL,0.97,Single-family only,0.03,
+Windham,RPO,3,3,Commercial,1.0,B-4,1.0,,0,few parcels
+Windham,RVD,91,91,Residential,0.659,R-2,0.56,Industrial,0.22,mixed

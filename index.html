@@ -2018,12 +2018,22 @@ require([
     "book_page", "prior_sale_price", "prior_sale_date", "prior_book_page", "sale_grantee_name", "sale_grantor_name"
   ];
 
+  // Assessor zone code -> zoning-map general category, from where that code's parcels sit on the zoning map
+  // (data/zone-crosswalk.json, built by tools/zone-crosswalk). {town: {code: [category, share of parcels, map district]}}
+  let zoneXw = {};
+  fetch("data/zone-crosswalk.json").then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) { zoneXw = j; }).catch(function () {});
+  function zoneXwText(town, code) {
+    const x = zoneXw[town] && zoneXw[town][String(code || "").trim()];
+    if (!x) return "";
+    return x[1] >= 0.8 ? x[0] + " (zoning map " + x[2] + ")" : "mostly " + x[0] + " (" + Math.round(x[1] * 100) + "% of its parcels)";
+  }
   function renderDetailsGroup(groupKey, parcelAttrs, camaAttrs) {
     const rows = DETAILS_GROUPS[groupKey];
     let html = "<table>";
     rows.forEach(function (row) {
       const raw = row.source === "parcel" ? parcelAttrs[row.field] : (camaAttrs ? camaAttrs[row.field] : undefined);
-      const val = row.money ? money(raw) : row.decimals != null && raw != null && raw !== "" && isFinite(raw) ? Number(raw).toFixed(row.decimals) : textOrDash(raw);
+      let val = row.money ? money(raw) : row.decimals != null && raw != null && raw !== "" && isFinite(raw) ? Number(raw).toFixed(row.decimals) : textOrDash(raw);
+      if (row.field === CAMA_ZONE && raw) { const x = zoneXwText(parcelAttrs[FIELD_TOWN], raw); if (x) val = txt(val) + ' <small style="font-weight:400;color:#5c6675">· ' + txt(x) + "</small>"; }
       html += "<tr><td class=\"label\">" + row.label + "</td><td>" + val + "</td></tr>";
     });
     html += "</table>";
@@ -2321,6 +2331,7 @@ require([
           row("District" + bad(11), z ? txt((zClass || "") + (attr(z, "ZONEDESC") ? " – " + attr(z, "ZONEDESC") : "")) : null) +
           row("General Category", z ? txt(attr(z, "Zones_Gen") || "") : null) +
           row("CAMA Zone (assessor)", cama.zone ? txt(cama.zone + (cama.zone_description ? " – " + cama.zone_description : "")) : null) +
+          row("Assessor Code Category", cama.zone ? txt(zoneXwText(town, cama.zone) || "not in crosswalk") : null) +
           row("Minimum Lot Size", z && attr(z, "MinLotSizeAC") != null ? attr(z, "MinLotSizeAC") + " ac" : null) +
           row("Parcel Acres (CAMA)", acres) +
           row("Transit / Middle Housing Review", z && attr(z, "TransitMiddle") ? txt(attr(z, "TransitMiddle")) : null) + "</table>") +
@@ -3062,12 +3073,15 @@ require([
       !/multi.?family|two.family|apartment|duplex|townhouse|attached|multiple.dwelling|elderly housing|affordable|middle housing/.test(m)) return "Single-family only";
     return ZCATS.indexOf(a.Zones_Gen) >= 0 ? a.Zones_Gen : "Other";
   }
+  const zTownWhere = function (town) { // the zoning map splits Groton into "Groton Town" and "Groton City"
+    return town === "Groton" ? "TownName IN ('Groton Town','Groton City')" : "TownName = '" + town.replace(/'/g, "''") + "'";
+  };
   const zoneNorm = function (v) { return String(v || "").toUpperCase().replace(/[\s.\-_]/g, ""); };
   const zoneAreaCache = {};
   function zoneArea(town, code) { // the zone's polygons in that town, merged; Web Mercator like the parcel query below
     const k = town + "|" + code;
     return zoneAreaCache[k] || (zoneAreaCache[k] = zoningLookup.queryFeatures({
-      where: "TownName = '" + town.replace(/'/g, "''") + "' AND ZONECLASS = '" + code.replace(/'/g, "''") + "'",
+      where: zTownWhere(town) + " AND ZONECLASS = '" + code.replace(/'/g, "''") + "'",
       outFields: ["OBJECTID"], returnGeometry: true, outSpatialReference: { wkid: 102100 }
     }).then(function (r) { return r.features.length ? geometryEngine.union(r.features.map(function (f) { return f.geometry; })) : null; },
       function (e) { delete zoneAreaCache[k]; throw e; }));
@@ -3081,7 +3095,7 @@ require([
           return [v, v + d]; }) }; });
     };
     if (field !== CAMA_ZONE) return camaList();
-    return q(zoningLookup, "TownName = '" + town.replace(/'/g, "''") + "' AND ZONECLASS IS NOT NULL AND ZONECLASS NOT IN ('ROW','BRIDGE')", ["ZONECLASS", "Zones_Gen", "AllowedUses"])
+    return q(zoningLookup, zTownWhere(town) + " AND ZONECLASS IS NOT NULL AND ZONECLASS NOT IN ('ROW','BRIDGE')", ["ZONECLASS", "Zones_Gen", "AllowedUses"])
       .then(function (r) {
         if (!r.features.length) return camaList(); // town not in the zoning map: fall back to the assessor's codes
         return { src: "zoning", opts: r.features.map(function (f) { const v = String(f.attributes.ZONECLASS).trim(); return [v, v + " - " + zoneCategory(f.attributes)]; }) };
