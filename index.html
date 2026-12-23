@@ -2422,6 +2422,7 @@ require([
     const pp = rows.filter(function (r) { return r.ppsf; }).map(function (r) { return r.ppsf; }).sort(function (a, b) { return a - b; });
     const cut1 = pp[Math.floor(pp.length / 3)], cut2 = pp[Math.floor(pp.length * 2 / 3)];
     const COL = ["#2563eb", "#eab308", "#dc2626"], dotColor = function (r) { return r.ppsf == null ? "#8a94a3" : r.ppsf < cut1 ? COL[0] : r.ppsf < cut2 ? COL[1] : COL[2]; };
+    const numInk = function (r) { return dotColor(r) === COL[1] ? "#1b2027" : "#fff"; }; // dark number on yellow
     const medP = median(rows.map(function (r) { return r.price; })), medPP = median(pp), medR = median(rows.filter(function (r) { return r.ratio; }).map(function (r) { return r.ratio; }));
     const usd0 = function (v) { return v == null ? "—" : "$" + Math.round(v).toLocaleString(); };
     const where = (salesOpt.r === 0.25 ? "¼" : salesOpt.r === 0.5 ? "½" : salesOpt.r) + " mi · " + salesOpt.mo + " months to " + throughText(through) + (salesOpt.same ? " · same type" : "");
@@ -2434,16 +2435,16 @@ require([
         '</span><span><i style="background:' + COL[2] + '"></i>over ' + usd0(cut2) + "/sf</span></div>";
       html += '<div class="saleList">' + rows.map(function (r, i) {
         const facts = [r.d.toLocaleDateString(), r.beds ? r.beds + " bd" : "", r.baths ? r.baths + " ba" : "", r.sf ? r.sf.toLocaleString() + " sf" : ""].filter(Boolean).join(" · ");
-        return '<div class="saleRow" data-i="' + i + '"><div><b><i style="background:' + dotColor(r) + '"></i>' + txt(r.loc || "—") + (r.self ? " (this parcel)" : "") + "</b><small>" + txt(r.town) + " · " + txt(facts) + "</small><small>" + txt(r.use) + "</small></div>" +
+        return '<div class="saleRow" data-i="' + i + '"><div><b><span class="compNum" style="background:' + dotColor(r) + ";color:" + numInk(r) + '">' + (i + 1) + "</span>" + txt(r.loc || "—") + (r.self ? " (this parcel)" : "") + "</b><small>" + txt(r.town) + " · " + txt(facts) + "</small><small>" + txt(r.use) + "</small></div>" +
           '<div class="r"><b>' + usd0(r.price) + "</b><small>" + (r.ppsf ? usd0(r.ppsf) + "/sf" : "") + "</small><small>" + r.dist.toFixed(2) + " mi</small></div></div>";
       }).join("") + "</div>" + '<button class="secondary" id="salesCsv">Export sales (CSV)</button>';
     }
     html += SRC("Town assessor (CAMA) sales, " + txt(where) + ". Shows each parcel's most recent sale only. Non-arm's-length sales are removed using the town's codes; towns without codes are screened by sale price vs. appraisal. Screening information, not an appraisal.");
     el.innerHTML = html;
     wireSalesControls(el);
-    rows.forEach(function (r) {
-      salesLayer.add(new Graphic({ geometry: r.pt, attributes: { i: rows.indexOf(r) },
-        symbol: { type: "simple-marker", size: r.self ? 12 : 9, color: dotColor(r), outline: { color: "#fff", width: 1.5 }, yoffset: 12 } })); // sit above the parcel-ID label, which draws on top
+    rows.forEach(function (r, i) { // numbered like the list; above the parcel-ID label, which draws on top
+      salesLayer.add(new Graphic({ geometry: r.pt, symbol: { type: "simple-marker", size: 18, color: dotColor(r), outline: { color: r.self ? "#0a2a66" : "#fff", width: 2 }, yoffset: 16 } }));
+      salesLayer.add(new Graphic({ geometry: r.pt, symbol: { type: "text", text: String(i + 1), color: numInk(r), yoffset: 12, font: { size: 10, weight: "bold" } } }));
     });
     el.querySelectorAll(".saleRow").forEach(function (rowEl) {
       rowEl.addEventListener("click", function () { view.goTo({ target: rows[Number(rowEl.dataset.i)].pt, scale: 2500 }); });
