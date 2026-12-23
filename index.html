@@ -1433,7 +1433,7 @@ require([
       type: "feature", defaultVisible: false, defaultOpacity: 0.5
     },
     {
-      key: "regulatedWetlands", title: "Wetlands (Regulated)",
+      key: "regulatedWetlands", title: "Wetlands Regulated",
       url: "https://services6.arcgis.com/c8bwOPjaFB6olbad/arcgis/rest/services/Wetlands_Regulated_WFL1/FeatureServer/0",
       type: "feature", defaultVisible: false, defaultOpacity: 0.75
     },
@@ -1707,9 +1707,9 @@ require([
   function buildPresetLayer(cfg) {
     let layer;
     if (cfg.type === "mapimage") {
-      layer = new MapImageLayer({ url: cfg.url, opacity: cfg.defaultOpacity, visible: cfg.defaultVisible, popupEnabled: false });
+      layer = new MapImageLayer({ url: cfg.url, title: cfg.title, opacity: cfg.defaultOpacity, visible: cfg.defaultVisible, popupEnabled: false });
     } else {
-      layer = new FeatureLayer({ url: cfg.url, opacity: cfg.defaultOpacity, visible: cfg.defaultVisible, popupEnabled: false });
+      layer = new FeatureLayer({ url: cfg.url, title: cfg.title, opacity: cfg.defaultOpacity, visible: cfg.defaultVisible, popupEnabled: false });
     }
     return layer;
   }
@@ -1806,7 +1806,7 @@ require([
     ].join("\n");
     const fill = function (hex) { return { type: "simple-fill", color: hex + "99", outline: { color: [51, 51, 51, 0.8], width: 0.5 } }; }; // 60% fill like the Housing map
     const layer = new FeatureLayer({
-      url: ZONING_URL, visible: false, opacity: 1, popupEnabled: false, minScale: 300000,
+      url: ZONING_URL, title: "Zoning", visible: false, opacity: 1, popupEnabled: false, minScale: 300000,
       definitionExpression: "ZONECLASS IS NULL OR ZONECLASS NOT IN ('ROW','BRIDGE')", // road polygons, not districts
       renderer: { type: "unique-value", valueExpression: catExpr, valueExpressionTitle: "Zoning (general category)", defaultSymbol: fill("#bdbdbd"), defaultLabel: "Other",
         uniqueValueInfos: CATS.map(function (c) { return { value: c[0], label: c[0], symbol: fill(c[1]) }; }) },
@@ -1820,7 +1820,7 @@ require([
     const ramps = [];
     for (let i = 0; i < stops.length - 1; i++) ramps.push({ type: "algorithmic", algorithm: "hsv", fromColor: stops[i], toColor: stops[i + 1] });
     const layer = new ImageryLayer({
-      url: "https://cteco.uconn.edu/ctraster/rest/services/elevation/Statewide2023/ImageServer", format: "lerc", visible: false, opacity: 0.6, popupEnabled: false,
+      url: "https://cteco.uconn.edu/ctraster/rest/services/elevation/Statewide2023/ImageServer", title: "Elevation (ft - 2023)", format: "lerc", visible: false, opacity: 0.6, popupEnabled: false,
       renderer: { type: "raster-stretch", stretchType: "min-max", min: 0, max: 800, colorRamp: { type: "multipart", colorRamps: ramps } }
     });
     map.add(layer, 0); // under parcels so outlines stay visible
