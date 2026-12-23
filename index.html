@@ -653,6 +653,10 @@
     box-shadow: 0 4px 16px rgba(0,0,0,.3); font-size: 12px; border-top: 3px solid var(--navy); max-width: 260px; }
   #hoverTip b { display: block; font-size: 13px; color: var(--navy); margin-bottom: 2px; }
   #hoverTip span { display: block; color: var(--ink-soft); }
+  #ddeBox { position: absolute; z-index: 1060; display: none; pointer-events: none; background: #fff; border-radius: 8px; padding: 6px 10px; max-width: 240px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.3); border-left: 4px solid var(--navy); font-size: 12px; }
+  #ddeBox b { font: 700 15px ui-monospace, Consolas, monospace; color: var(--navy); } #ddeBox b.typed { color: #c92a2a; }
+  #ddeBox span { display: block; color: var(--ink-soft); font-size: 11px; margin-top: 2px; }
   #coordBar { position: absolute; left: 12px; bottom: 12px; z-index: 1000; background: rgba(255,255,255,.92); border-radius: 6px; padding: 4px 10px;
     font: 12px ui-monospace, Consolas, monospace; color: var(--ink); box-shadow: 0 1px 6px rgba(0,0,0,.2); pointer-events: none; }
   #appHeader .viewSwitch button:hover { background: rgba(255,255,255,.2); color: #fff; box-shadow: none; }
@@ -913,8 +917,8 @@
     <div class="tool-section">
       <h2>Markup</h2>
       <p class="hint">Draw on the map. Markups are included in the share link.</p>
-      <label class="tgl"><input type="checkbox" id="mkSnap" checked> Snap to parcel lines and right angles</label>
-      <p class="hint">Hold <b>Ctrl</b> to pause snapping. For exact lengths, use <b>Type exact distances</b> below.</p>
+      <label class="tgl"><input type="checkbox" id="mkSnap" checked> Snap to parcel lines and corners</label>
+      <p class="hint">Drawing a line or shape: type a <b>length</b> and press <b>Enter</b> to place the next point toward the cursor. Hold <b>Shift</b> to square it to the last segment. <b>Enter</b> again finishes. Hold <b>Ctrl</b> to pause snapping.</p>
       <div class="mkHead">Color</div>
       <div class="mkSwatches"><button type="button" class="mkSw on" data-c="#e03131" title="Red" aria-label="Red" style="background:#e03131"></button><button type="button" class="mkSw" data-c="#f08c00" title="Orange" aria-label="Orange" style="background:#f08c00"></button><button type="button" class="mkSw" data-c="#fcc419" title="Yellow" aria-label="Yellow" style="background:#fcc419"></button><button type="button" class="mkSw" data-c="#2f9e44" title="Green" aria-label="Green" style="background:#2f9e44"></button><button type="button" class="mkSw" data-c="#0c8599" title="Teal" aria-label="Teal" style="background:#0c8599"></button><button type="button" class="mkSw" data-c="#1971c2" title="Blue" aria-label="Blue" style="background:#1971c2"></button><button type="button" class="mkSw" data-c="#7048e8" title="Purple" aria-label="Purple" style="background:#7048e8"></button><button type="button" class="mkSw" data-c="#0a2a66" title="Navy" aria-label="Navy" style="background:#0a2a66"></button><button type="button" class="mkSw" data-c="#212529" title="Black" aria-label="Black" style="background:#212529"></button><label class="mkMore" title="More colors">More… <input id="mkColor" type="color" value="#e03131" aria-label="Custom color" /></label></div>
       <div class="mkHead">Draw</div>
@@ -1119,6 +1123,7 @@
   <div id="mapCell">
     <div id="viewDiv"></div>
     <div id="hoverTip"></div>
+    <div id="ddeBox"></div>
     <div id="bottomDock">
     <div id="mapFooter">
       <div class="ftRow"><div id="scaleHost"></div><select id="scaleUnit" title="Scale bar units"><option value="imperial">US ft/mi</option><option value="metric">Metric</option><option value="dual">Both</option></select></div>
@@ -4170,34 +4175,34 @@ const LCC = (function () {
   function mkArm() {
     mkSvm.cancel();
     if (!mkTool || mkTool === "text" || mkTool === "editlabel") return;
+    if (isLineTool()) { mkSvm.create("point"); return; } // snapped clicks feed the line builder
     mkSvm.create({ arrow: "polyline", dim: "polyline", leader: "polyline", measarea: "polygon", rect: "rectangle" }[mkTool] || mkTool);
   }
   function startMarkup(tool) {
-    markupActive = true; mkTool = tool; mkTPicking = false;
+    markupActive = true; mkTool = tool; mkTPts = []; ddeBuf = ""; mkTDraw();
     document.querySelectorAll(".mk").forEach(function (b) { b.classList.toggle("active", b.dataset.mk === tool); });
     mk("mkStatus").textContent = {
       text: "Type a label, then click the map.",
-      leader: "Type a label, click the spot to point at, then where the label goes. Double-click to finish.",
-      dim: "Click the start, any bends, then double-click the end. The length is labeled.",
-      measarea: "Click around the area and double-click to finish. The size is labeled.",
+      leader: "Type a label, click the spot to point at, then where the label goes. Double-click or Enter to finish.",
+      dim: "Click the start. For the next point, click, or type a length and press Enter. Double-click or Enter to finish.",
+      measarea: "Click around the area (or type lengths + Enter). Double-click or Enter to finish. The size is labeled.",
+      polygon: "Click the corners (or type lengths + Enter). Double-click or Enter to finish.",
+      polyline: "Click points, or type a length + Enter toward the cursor. Double-click or Enter to finish.",
+      arrow: "Click points, or type a length + Enter toward the cursor. Double-click or Enter to finish.",
       rect: "Drag to draw a rectangle.", circle: "Drag out from the center to draw a circle.",
       editlabel: "Click a distance, area or leader label, then drag it to move. Use the slider to rotate."
     }[tool] || "Click the map to draw. Double-click to finish lines/areas.";
     mkArm();
   }
   function stopMarkup() {
-    markupActive = false; mkTool = null; mkTPicking = false; mkSvm.cancel();
+    markupActive = false; mkTool = null; ddeBuf = ""; mkSvm.cancel();
     mkSel = null; mk("mkRotRow").style.display = "none"; mkTPts = []; mkTDraw();
     document.querySelectorAll(".mk").forEach(function (b) { b.classList.remove("active"); });
     mk("mkStatus").textContent = "";
   }
   mkSvm.on("create", function (e) {
     if (e.state !== "complete") return;
-    if (mkTPicking) { // start point for Type exact distances
-      mkTPicking = false; markupLayer.remove(e.graphic);
-      mkTPts = [[e.graphic.geometry.longitude, e.graphic.geometry.latitude]]; mkTDraw(); mk("mkTLen").focus();
-      return;
-    }
+    if (isLineTool()) { markupLayer.remove(e.graphic); ddeClick(e.graphic.geometry); setTimeout(mkArm, 0); return; }
     const g = e.graphic, color = mk("mkColor").value, kind = mkTool;
     markupLayer.remove(g);            // replace the sketch's default-styled graphic with ours
     const t = mk("mkText").value.trim();
@@ -4212,7 +4217,7 @@ const LCC = (function () {
     mkAdd(e.mapPoint, "text", mk("mkColor").value, t);
   });
   document.querySelectorAll(".mk").forEach(function (b) { b.addEventListener("click", function () { startMarkup(b.dataset.mk); }); });
-  mk("mkDone").addEventListener("click", stopMarkup);
+  mk("mkDone").addEventListener("click", function () { if (isLineTool() && mkTPts.length > 1) mkTFinish(); stopMarkup(); });
   mk("mkUndo").addEventListener("click", function () {
     const last = markupLayer.graphics.getItemAt(markupLayer.graphics.length - 1); if (!last) return;
     markupLayer.removeMany(markupLayer.graphics.filter(function (g) { return g.attributes.gid === last.attributes.gid; }));
@@ -4260,23 +4265,94 @@ const LCC = (function () {
   mk("mkRot0").addEventListener("click", function () { mkSetAngle(0); });
   mk("mkRotDone").addEventListener("click", function () { mkSvm.complete(); });
 
-  // ---- type exact distances: start point picked with snapping, then segments by length and bearing or turn ----
+  // ---- line tools (Line, Arrow, Distance, Leader, Polygon, Area + size) use our own builder, so a typed distance can place
+  // the next point toward the cursor. Clicks come from a snapped point sketch; typed lengths come from the keyboard or the form.
+  const LINE_KINDS = ["polyline", "arrow", "dim", "leader", "polygon", "measarea"];
   const draftLayer = new GraphicsLayer({ title: "Markup draft", listMode: "hide" });
   map.add(draftLayer);
-  var mkTPts = [], mkTPicking = false; // [lon, lat] vertices
+  var mkTPts = [], ddeBuf = "", ddeCursor = null, ddeScreen = null, ddeShift = false, ddeLastClick = null; // mkTPts: [lon, lat] vertices
+  const isLineTool = function () { return markupActive && LINE_KINDS.indexOf(mkTool) >= 0; };
+  const isClosed = function () { return mkTool === "polygon" || mkTool === "measarea"; };
   const toWM = function (p) { const R = 6378137; return [p[0] * Math.PI / 180 * R, Math.log(Math.tan(Math.PI / 4 + p[1] * Math.PI / 360)) * R]; };
+  function ddeAz() { // last point toward the cursor; Shift squares it to the previous segment (or to N/E/S/W for the first)
+    const n = mkTPts.length, last = mkTPts[n - 1];
+    let az = distBearing(last, ddeCursor).az;
+    if (ddeShift) { const base = n > 1 ? distBearing(mkTPts[n - 2], last).az : 0; az = ((base + Math.round((az - base) / 90) * 90) % 360 + 360) % 360; }
+    return az;
+  }
+  function ddePreviewEnd() { // where the next point would go: typed length if any, else the cursor distance
+    const last = mkTPts[mkTPts.length - 1], typed = parseFloat(ddeBuf);
+    const m = typed > 0 ? typed * M_PER[mk("mkTUnit").value] : distBearing(last, ddeCursor).d;
+    return { pt: destPoint(last, ddeAz(), m), m: m };
+  }
   function mkTDraw() {
     draftLayer.removeAll();
-    if (!mkTPts.length) { mk("mkTOut").textContent = ""; return; }
-    const wm = mkTPts.map(toWM), sr = { wkid: 102100 }, col = mk("mkColor").value;
-    draftLayer.add(new Graphic({ geometry: { type: "point", x: wm[0][0], y: wm[0][1], spatialReference: sr }, symbol: { type: "simple-marker", size: 9, color: col, outline: { color: "#fff", width: 1.5 } } }));
-    if (wm.length > 1) draftLayer.add(new Graphic({ geometry: { type: "polyline", paths: [wm], spatialReference: sr }, symbol: { type: "simple-line", color: col, width: 2, style: "dash" } }));
+    const box = mk("ddeBox");
+    if (!mkTPts.length) { mk("mkTOut").textContent = ""; box.style.display = "none"; return; }
+    const sr = { wkid: 102100 }, col = mk("mkColor").value, wm = mkTPts.map(toWM), line = function (pts, w) {
+      draftLayer.add(new Graphic({ geometry: { type: "polyline", paths: [pts], spatialReference: sr }, symbol: { type: "simple-line", color: col, width: w, style: "dash" } }));
+    };
+    if (wm.length > 1) line(wm, 2);
+    wm.forEach(function (q, i) { draftLayer.add(new Graphic({ geometry: { type: "point", x: q[0], y: q[1], spatialReference: sr }, symbol: { type: "simple-marker", size: i ? 6 : 9, color: col, outline: { color: "#fff", width: 1.5 } } })); });
     let tot = 0; for (let i = 1; i < mkTPts.length; i++) tot += distBearing(mkTPts[i - 1], mkTPts[i]).d;
-    mk("mkTOut").textContent = mkTPts.length < 2 ? "Start point set. Enter a length and direction, then Add segment." :
+    mk("mkTOut").textContent = mkTPts.length < 2 ? "Start point set. Add a segment by length." :
       (mkTPts.length - 1) + " segment" + (mkTPts.length > 2 ? "s" : "") + ", " + fmtLen(tot / 0.3048) + " total. Add more or Finish.";
+    if (!(isLineTool() && ddeCursor && ddeScreen)) { box.style.display = "none"; return; }
+    const nx = ddePreviewEnd(), e = toWM(nx.pt);
+    line([wm[wm.length - 1], e], 1.5);
+    if (isClosed() && wm.length > 1) line([e, wm[0]], 1);
+    const u = mk("mkTUnit").value, shown = ddeBuf ? ddeBuf + "▏" : (u === "ft" ? nx.m / 0.3048 : nx.m).toFixed(1);
+    box.innerHTML = "<b" + (ddeBuf ? ' class="typed"' : "") + ">" + shown + " " + u + "</b>" + (ddeShift ? " · squared" : "") +
+      "<span>" + (ddeBuf ? "Enter places the point" : "Type a length, then Enter") + " · Shift squares · Enter on empty finishes · Backspace undoes</span>";
+    box.style.left = Math.min(ddeScreen.x + 18, view.width - 250) + "px"; box.style.top = Math.min(ddeScreen.y + 18, view.height - 70) + "px";
+    box.style.display = "block";
   }
+  function ddeAdd() { // place the point the preview shows, then clear the typed length
+    if (parseFloat(ddeBuf) > 0 && ddeCursor && mkTPts.length) mkTPts.push(ddePreviewEnd().pt);
+    ddeBuf = "";
+  }
+  function mkTFinish() {
+    const kind = LINE_KINDS.indexOf(mkTool) >= 0 ? mkTool : "dim", closed = kind === "polygon" || kind === "measarea", t = mk("mkText").value.trim();
+    if (mkTPts.length < (closed ? 3 : 2)) { mk("mkTOut").textContent = closed ? "Add at least 3 points first." : "Add at least one segment first."; return; }
+    if (kind === "leader" && !t) { mk("mkTOut").textContent = "Enter the label text first."; mk("mkStatus").textContent = "Enter the label text first."; return; }
+    const wm = mkTPts.map(toWM), sr = { wkid: 102100 };
+    mkAdd(geometryJsonUtils.fromJSON(closed ? { rings: [wm.concat([wm[0]])], spatialReference: sr } : { paths: [wm], spatialReference: sr }), kind, mk("mkColor").value, kind === "leader" ? t : "");
+    mkTPts = []; ddeBuf = ""; mkTDraw(); mk("mkTOut").textContent = "Added.";
+  }
+  // a snapped click from the point sketch: add a vertex, or finish on a double-click
+  function ddeClick(pt) {
+    const sp = view.toScreen(pt), now = Date.now(), dbl = mkTPts.length > 0 && ddeLastClick && now - ddeLastClick.t < 450 && Math.hypot(sp.x - ddeLastClick.x, sp.y - ddeLastClick.y) < 6;
+    ddeLastClick = dbl ? null : { x: sp.x, y: sp.y, t: now };
+    if (dbl) { mkTFinish(); return; }
+    let q = [pt.longitude, pt.latitude];
+    if (ddeShift && mkTPts.length) { ddeCursor = q; q = destPoint(mkTPts[mkTPts.length - 1], ddeAz(), distBearing(mkTPts[mkTPts.length - 1], q).d); }
+    mkTPts.push(q); mkTDraw();
+  }
+  view.on("pointer-move", function (e) {
+    if (!isLineTool() || !mkTPts.length) return;
+    const mp = view.toMap({ x: e.x, y: e.y }); if (!mp) return;
+    ddeCursor = [mp.longitude, mp.latitude]; ddeScreen = { x: e.x, y: e.y }; ddeShift = !!(e.native && e.native.shiftKey);
+    mkTDraw();
+  });
+  view.on("pointer-leave", function () { mk("ddeBox").style.display = "none"; });
+  // keys while drawing a line tool (capture phase, ahead of the map's own key handling)
+  view.container.addEventListener("keydown", function (e) {
+    if (!isLineTool() || !mkTPts.length) return;
+    const k = e.key;
+    if (k === "Shift") { ddeShift = true; mkTDraw(); return; }
+    if (/^[0-9.]$/.test(k)) ddeBuf += k;
+    else if (k === "Backspace" || k === "Delete") { if (ddeBuf) ddeBuf = ddeBuf.slice(0, -1); else mkTPts.pop(); }
+    else if (k === "Enter") { if (ddeBuf) ddeAdd(); else mkTFinish(); }
+    else if (k === "Escape") { if (ddeBuf) ddeBuf = ""; else mkTPts = []; }
+    else return;
+    e.preventDefault(); e.stopPropagation(); mkTDraw();
+  }, true);
+  view.container.addEventListener("keyup", function (e) { if (e.key === "Shift") { ddeShift = false; mkTDraw(); } }, true);
+
+  // form: same builder, segments by length and bearing / turn
   mk("mkTStart").addEventListener("click", function () {
-    mkSvm.cancel(); mkTPicking = true; mkSvm.create("point");
+    if (!isLineTool()) startMarkup("dim");
+    mkTPts = []; ddeBuf = ""; mkTDraw();
     mk("mkTOut").textContent = "Click the start point on the map. It snaps to parcel corners and lines.";
   });
   function mkTAdd(turn) { // turn: +90 / -90 from the quick buttons, else read the direction fields
@@ -4303,13 +4379,7 @@ const LCC = (function () {
   mk("mkTLen").addEventListener("keydown", function (e) { if (e.key === "Enter") mkTAdd(null); });
   mk("mkTDir").addEventListener("keydown", function (e) { if (e.key === "Enter") mkTAdd(null); });
   mk("mkTBack").addEventListener("click", function () { mkTPts.pop(); mkTDraw(); });
-  mk("mkTDone").addEventListener("click", function () {
-    if (mkTPts.length < 2) { mk("mkTOut").textContent = "Add at least one segment first."; return; }
-    const kind = ["polyline", "arrow", "dim", "leader"].indexOf(mkTool) >= 0 ? mkTool : "dim", t = mk("mkText").value.trim();
-    if (kind === "leader" && !t) { mk("mkTOut").textContent = "Enter the label text first."; return; }
-    mkAdd(geometryJsonUtils.fromJSON({ paths: [mkTPts.map(toWM)], spatialReference: { wkid: 102100 } }), kind, mk("mkColor").value, kind === "leader" ? t : "");
-    mkTPts = []; mkTDraw(); mk("mkTOut").textContent = "Added.";
-  });
+  mk("mkTDone").addEventListener("click", mkTFinish);
 
   // share link: view, basemap, selected parcel and markups packed into the URL hash
   const b64 = function (s) { return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
