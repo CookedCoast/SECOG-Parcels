@@ -733,7 +733,6 @@
   .bmTile img { display: block; width: 100%; height: 80px; object-fit: cover; background: #dde3ea; }
   .bmTile span { display: block; font-size: 11px; font-weight: 600; padding: 4px 2px; }
   .bmSub { display: none; margin-top: 8px; } .bmSub.show { display: block; } .bmSub label { margin-bottom: 4px; } .bmSub select { margin-bottom: 0; }
-  #swipeWith { flex: 2 1 0 !important; width: auto; margin-bottom: 8px; } #swipeBtn { flex: 1 1 0 !important; width: auto; }
   .bmTile.active { border-color: var(--navy); box-shadow: 0 0 0 2px var(--navy); }
 
   /* ===== Atlas palette: deep navy, mid blue, green accent ===== */
@@ -1236,7 +1235,7 @@
         <p class="hint" style="margin-top:8px">CT aerials and lidar: CT ECO / CT GIS Office. 2023 aerials are leaf-off, spring 2023.</p>
         <h2 style="margin-top:14px">Compare (swipe)</h2>
         <p class="hint">Left side: the basemap above. Right side: the one chosen here. Drag the divider.</p>
-        <div class="btn-row"><select id="swipeWith"></select><button id="swipeBtn" class="secondary" type="button">Swipe</button></div>
+        <label for="swipeWith">Compare with</label><select id="swipeWith"></select><button id="swipeBtn" class="secondary" type="button">Swipe</button>
       </div>
     </div>
 
