@@ -619,6 +619,12 @@
   #markupPanel { position: absolute; left: 84px; top: 60px; width: 300px; z-index: 1000; background: var(--panel); border-radius: 10px;
     box-shadow: 0 4px 18px rgba(0,0,0,.2); display: none; }
   #markupPanel.toolOpen { display: block; }
+  .mkSwatches { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .mkSw { width: 26px !important; height: 26px; padding: 0; margin: 0; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #b9c8db; }
+  .mkSw:hover { box-shadow: 0 0 0 2px var(--blue); } .mkSw.on, .mkMore.on input { box-shadow: 0 0 0 2px var(--navy); }
+  .mkMore { display: inline-flex !important; align-items: center; gap: 4px; margin: 0 0 0 2px !important; font-size: 12px; font-weight: 600; color: var(--navy) !important; cursor: pointer; }
+  .mkMore input { width: 28px !important; height: 28px; padding: 0; margin: 0 !important; border: none; border-radius: 50%; background: none; cursor: pointer; }
+  #mkTLen, #mkTDir { flex: 2 1 0 !important; width: auto; } #mkTUnit { flex: 1 1 0 !important; width: auto; margin-bottom: 8px; } #mkTMode { flex: 2 1 0 !important; width: auto; margin-bottom: 8px; }
   .mkHead { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--ink-soft); margin: 4px 0 6px; }
   .mk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
   .mk-grid button, .mk-grid input { margin: 0; width: 100%; } .mk-grid input[type=color] { height: 34px; padding: 2px; }
@@ -908,19 +914,34 @@
       <h2>Markup</h2>
       <p class="hint">Draw on the map. Markups are included in the share link.</p>
       <label class="tgl"><input type="checkbox" id="mkSnap" checked> Snap to parcel lines and right angles</label>
-      <p class="hint">While drawing a line or shape, press <b>Tab</b> to type an exact distance (ft) and angle, then <b>Enter</b>. Angles are measured from the previous segment, so 90 makes a right angle. Hold <b>Ctrl</b> to pause snapping.</p>
+      <p class="hint">Hold <b>Ctrl</b> to pause snapping. For exact lengths, use <b>Type exact distances</b> below.</p>
+      <div class="mkHead">Color</div>
+      <div class="mkSwatches"><button type="button" class="mkSw on" data-c="#e03131" title="Red" aria-label="Red" style="background:#e03131"></button><button type="button" class="mkSw" data-c="#f08c00" title="Orange" aria-label="Orange" style="background:#f08c00"></button><button type="button" class="mkSw" data-c="#fcc419" title="Yellow" aria-label="Yellow" style="background:#fcc419"></button><button type="button" class="mkSw" data-c="#2f9e44" title="Green" aria-label="Green" style="background:#2f9e44"></button><button type="button" class="mkSw" data-c="#0c8599" title="Teal" aria-label="Teal" style="background:#0c8599"></button><button type="button" class="mkSw" data-c="#1971c2" title="Blue" aria-label="Blue" style="background:#1971c2"></button><button type="button" class="mkSw" data-c="#7048e8" title="Purple" aria-label="Purple" style="background:#7048e8"></button><button type="button" class="mkSw" data-c="#0a2a66" title="Navy" aria-label="Navy" style="background:#0a2a66"></button><button type="button" class="mkSw" data-c="#212529" title="Black" aria-label="Black" style="background:#212529"></button><label class="mkMore" title="More colors">More… <input id="mkColor" type="color" value="#e03131" aria-label="Custom color" /></label></div>
       <div class="mkHead">Draw</div>
       <div class="mk-grid">
         <button class="secondary mk" data-mk="point">Point</button><button class="secondary mk" data-mk="polyline">Line</button>
         <button class="secondary mk" data-mk="polygon">Polygon</button><button class="secondary mk" data-mk="arrow">Arrow</button>
         <button class="secondary mk" data-mk="rect">Rectangle</button><button class="secondary mk" data-mk="circle">Circle</button>
-        <button class="secondary mk" data-mk="text">Text</button><input id="mkColor" type="color" value="#e03131" title="Color" />
+        <button class="secondary mk" data-mk="text">Text</button>
       </div>
       <div class="mkHead">Measure &amp; label</div>
       <div class="mk-grid">
         <button class="secondary mk" data-mk="dim">Distance</button><button class="secondary mk" data-mk="measarea">Area + size</button>
-        <button class="secondary mk" data-mk="leader">Leader label</button>
+        <button class="secondary mk" data-mk="leader">Leader label</button><button class="secondary mk" data-mk="editlabel">Move / rotate label</button>
       </div>
+      <div id="mkRotRow" style="display:none"><label for="mkRot">Label angle <b id="mkRotVal">0°</b></label>
+        <input id="mkRot" type="range" min="-180" max="180" step="1" value="0" style="width:100%" />
+        <div class="btn-row"><button id="mkRot0" class="secondary" type="button">Level</button><button id="mkRotDone" class="secondary" type="button">Done</button></div></div>
+      <details id="mkType" class="exOpts"><summary>Type exact distances</summary>
+        <p class="hint">Builds a Distance line from typed lengths (or a Line, Arrow or Leader label if that tool is selected).</p>
+        <button id="mkTStart" class="secondary" type="button">1. Pick start point (snaps)</button>
+        <div class="btn-row"><input id="mkTLen" type="number" min="0" step="any" placeholder="Length" autocomplete="off" /><select id="mkTUnit"><option value="ft">ft</option><option value="m">m</option></select></div>
+        <div class="btn-row"><select id="mkTMode"><option value="bearing">Bearing / azimuth</option><option value="right">Turn right °</option><option value="left">Turn left °</option></select><input id="mkTDir" type="text" placeholder="N 45-30-00 E" autocomplete="off" /></div>
+        <button id="mkTAdd" type="button">2. Add segment</button>
+        <div class="btn-row"><button id="mkTRight" class="secondary" type="button">Right 90°</button><button id="mkTLeft" class="secondary" type="button">Left 90°</button></div>
+        <div class="btn-row"><button id="mkTBack" class="secondary" type="button">Undo segment</button><button id="mkTDone" type="button">3. Finish</button></div>
+        <div id="mkTOut" class="status"></div>
+      </details>
       <label for="mkText">Label text (Text and Leader label)</label>
       <input id="mkText" type="text" placeholder="Label to place" />
       <button id="mkPdf" class="secondary">Export markup…</button>
@@ -4126,9 +4147,14 @@ const LCC = (function () {
     if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
     return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, angle: ang };
   }
-  function mkAdd(geometry, kind, color, text) {
+  function mkAdd(geometry, kind, color, text, ov) { // ov: {lx, ly, la} = a label the user moved or rotated
+    ov = ov || {};
     const gid = ++mkGid, sr = geometry.spatialReference;
-    const put = function (geom, sym, aux) { markupLayer.add(new Graphic({ geometry: geom, symbol: sym, attributes: { kind: kind, color: color, text: text || "", gid: gid, aux: !!aux } })); };
+    const put = function (geom, sym, aux) {
+      if (aux && ov.lx != null) geom = { type: "point", x: ov.lx, y: ov.ly, spatialReference: sr };
+      if (aux && ov.la != null) sym.angle = ov.la;
+      markupLayer.add(new Graphic({ geometry: geom, symbol: sym, attributes: { kind: kind, color: color, text: text || "", gid: gid, aux: !!aux, lx: ov.lx, ly: ov.ly, la: ov.la } }));
+    };
     const lbl = function (t, extra) { return Object.assign({ type: "text", text: t, color: color, haloColor: "#ffffff", haloSize: 2, font: { size: 12, weight: "bold" } }, extra); };
     put(geometry, mkSymbol(kind, color, text));
     if (kind === "dim") {
@@ -4143,28 +4169,35 @@ const LCC = (function () {
   }
   function mkArm() {
     mkSvm.cancel();
-    if (!mkTool || mkTool === "text") return;
+    if (!mkTool || mkTool === "text" || mkTool === "editlabel") return;
     mkSvm.create({ arrow: "polyline", dim: "polyline", leader: "polyline", measarea: "polygon", rect: "rectangle" }[mkTool] || mkTool);
   }
   function startMarkup(tool) {
-    markupActive = true; mkTool = tool;
+    markupActive = true; mkTool = tool; mkTPicking = false;
     document.querySelectorAll(".mk").forEach(function (b) { b.classList.toggle("active", b.dataset.mk === tool); });
     mk("mkStatus").textContent = {
       text: "Type a label, then click the map.",
       leader: "Type a label, click the spot to point at, then where the label goes. Double-click to finish.",
       dim: "Click the start, any bends, then double-click the end. The length is labeled.",
       measarea: "Click around the area and double-click to finish. The size is labeled.",
-      rect: "Drag to draw a rectangle.", circle: "Drag out from the center to draw a circle."
+      rect: "Drag to draw a rectangle.", circle: "Drag out from the center to draw a circle.",
+      editlabel: "Click a distance, area or leader label, then drag it to move. Use the slider to rotate."
     }[tool] || "Click the map to draw. Double-click to finish lines/areas.";
     mkArm();
   }
   function stopMarkup() {
-    markupActive = false; mkTool = null; mkSvm.cancel();
+    markupActive = false; mkTool = null; mkTPicking = false; mkSvm.cancel();
+    mkSel = null; mk("mkRotRow").style.display = "none"; mkTPts = []; mkTDraw();
     document.querySelectorAll(".mk").forEach(function (b) { b.classList.remove("active"); });
     mk("mkStatus").textContent = "";
   }
   mkSvm.on("create", function (e) {
     if (e.state !== "complete") return;
+    if (mkTPicking) { // start point for Type exact distances
+      mkTPicking = false; markupLayer.remove(e.graphic);
+      mkTPts = [[e.graphic.geometry.longitude, e.graphic.geometry.latitude]]; mkTDraw(); mk("mkTLen").focus();
+      return;
+    }
     const g = e.graphic, color = mk("mkColor").value, kind = mkTool;
     markupLayer.remove(g);            // replace the sketch's default-styled graphic with ours
     const t = mk("mkText").value.trim();
@@ -4184,7 +4217,99 @@ const LCC = (function () {
     const last = markupLayer.graphics.getItemAt(markupLayer.graphics.length - 1); if (!last) return;
     markupLayer.removeMany(markupLayer.graphics.filter(function (g) { return g.attributes.gid === last.attributes.gid; }));
   });
-  mk("mkClear").addEventListener("click", function () { markupLayer.removeAll(); });
+  mk("mkClear").addEventListener("click", function () { markupLayer.removeAll(); mkTPts = []; mkTDraw(); });
+
+  // ---- colors: preset swatches, "More…" opens the full picker; #mkColor holds the current color ----
+  document.querySelectorAll(".mkSw").forEach(function (b) {
+    b.addEventListener("click", function () {
+      mk("mkColor").value = b.dataset.c;
+      document.querySelectorAll(".mkSw").forEach(function (x) { x.classList.toggle("on", x === b); }); document.querySelector(".mkMore").classList.remove("on");
+    });
+  });
+  mk("mkColor").addEventListener("input", function () {
+    document.querySelectorAll(".mkSw").forEach(function (x) { x.classList.remove("on"); }); document.querySelector(".mkMore").classList.add("on");
+  });
+
+  // ---- move / rotate a measurement or leader label; the new spot and angle are kept on the markup (and in share links) ----
+  var mkSel = null;
+  function mkSaveLabel(g) {
+    const main = markupLayer.graphics.find(function (x) { return x.attributes.gid === g.attributes.gid && !x.attributes.aux; });
+    if (main) { main.attributes.lx = g.geometry.x; main.attributes.ly = g.geometry.y; main.attributes.la = g.symbol.angle || 0; }
+  }
+  function mkSetAngle(a) {
+    if (!mkSel) return;
+    const sym = mkSel.symbol.clone(); sym.angle = a; mkSel.symbol = sym;
+    mk("mkRot").value = a; mk("mkRotVal").textContent = a + "°"; mkSaveLabel(mkSel);
+  }
+  view.on("click", function (e) {
+    if (!markupActive || mkTool !== "editlabel") return;
+    view.hitTest(e, { include: [markupLayer] }).then(function (res) {
+      const hit = res.results.find(function (r) { return r.graphic && r.graphic.attributes && r.graphic.attributes.aux; });
+      if (!hit) return;
+      mkSel = hit.graphic;
+      mkSvm.update([mkSel], { tool: "move", enableRotation: false, enableScaling: false });
+      const a = Math.round(mkSel.symbol.angle || 0); mk("mkRot").value = a; mk("mkRotVal").textContent = a + "°";
+      mk("mkRotRow").style.display = "";
+    });
+  });
+  mkSvm.on("update", function (e) {
+    e.graphics.forEach(function (g) { if (g.attributes && g.attributes.aux) mkSaveLabel(g); });
+    if (e.state === "complete") { mkSel = null; mk("mkRotRow").style.display = "none"; }
+  });
+  mk("mkRot").addEventListener("input", function () { mkSetAngle(Number(this.value)); });
+  mk("mkRot0").addEventListener("click", function () { mkSetAngle(0); });
+  mk("mkRotDone").addEventListener("click", function () { mkSvm.complete(); });
+
+  // ---- type exact distances: start point picked with snapping, then segments by length and bearing or turn ----
+  const draftLayer = new GraphicsLayer({ title: "Markup draft", listMode: "hide" });
+  map.add(draftLayer);
+  var mkTPts = [], mkTPicking = false; // [lon, lat] vertices
+  const toWM = function (p) { const R = 6378137; return [p[0] * Math.PI / 180 * R, Math.log(Math.tan(Math.PI / 4 + p[1] * Math.PI / 360)) * R]; };
+  function mkTDraw() {
+    draftLayer.removeAll();
+    if (!mkTPts.length) { mk("mkTOut").textContent = ""; return; }
+    const wm = mkTPts.map(toWM), sr = { wkid: 102100 }, col = mk("mkColor").value;
+    draftLayer.add(new Graphic({ geometry: { type: "point", x: wm[0][0], y: wm[0][1], spatialReference: sr }, symbol: { type: "simple-marker", size: 9, color: col, outline: { color: "#fff", width: 1.5 } } }));
+    if (wm.length > 1) draftLayer.add(new Graphic({ geometry: { type: "polyline", paths: [wm], spatialReference: sr }, symbol: { type: "simple-line", color: col, width: 2, style: "dash" } }));
+    let tot = 0; for (let i = 1; i < mkTPts.length; i++) tot += distBearing(mkTPts[i - 1], mkTPts[i]).d;
+    mk("mkTOut").textContent = mkTPts.length < 2 ? "Start point set. Enter a length and direction, then Add segment." :
+      (mkTPts.length - 1) + " segment" + (mkTPts.length > 2 ? "s" : "") + ", " + fmtLen(tot / 0.3048) + " total. Add more or Finish.";
+  }
+  mk("mkTStart").addEventListener("click", function () {
+    mkSvm.cancel(); mkTPicking = true; mkSvm.create("point");
+    mk("mkTOut").textContent = "Click the start point on the map. It snaps to parcel corners and lines.";
+  });
+  function mkTAdd(turn) { // turn: +90 / -90 from the quick buttons, else read the direction fields
+    if (!mkTPts.length) { mk("mkTOut").textContent = "Pick a start point first."; return; }
+    const len = parseFloat(mk("mkTLen").value);
+    if (!(len > 0)) { mk("mkTOut").textContent = "Enter a length."; return; }
+    const n = mkTPts.length, mode = turn != null ? "turn" : mk("mkTMode").value;
+    let az;
+    if (mode === "bearing") {
+      az = parseBearing(mk("mkTDir").value);
+      if (az == null) { mk("mkTOut").textContent = "Enter a bearing like N 45-30-00 E, or an azimuth from 0 to 360."; return; }
+    } else {
+      if (n < 2) { mk("mkTOut").textContent = "The first segment needs a bearing or azimuth. Turns are measured from the previous segment."; return; }
+      const deg = turn != null ? turn : parseFloat(mk("mkTDir").value) * (mode === "left" ? -1 : 1);
+      if (!isFinite(deg)) { mk("mkTOut").textContent = "Enter the turn angle in degrees."; return; }
+      az = ((distBearing(mkTPts[n - 2], mkTPts[n - 1]).az + deg) % 360 + 360) % 360;
+    }
+    mkTPts.push(destPoint(mkTPts[n - 1], az, len * M_PER[mk("mkTUnit").value]));
+    mkTDraw();
+  }
+  mk("mkTAdd").addEventListener("click", function () { mkTAdd(null); });
+  mk("mkTRight").addEventListener("click", function () { mkTAdd(90); });
+  mk("mkTLeft").addEventListener("click", function () { mkTAdd(-90); });
+  mk("mkTLen").addEventListener("keydown", function (e) { if (e.key === "Enter") mkTAdd(null); });
+  mk("mkTDir").addEventListener("keydown", function (e) { if (e.key === "Enter") mkTAdd(null); });
+  mk("mkTBack").addEventListener("click", function () { mkTPts.pop(); mkTDraw(); });
+  mk("mkTDone").addEventListener("click", function () {
+    if (mkTPts.length < 2) { mk("mkTOut").textContent = "Add at least one segment first."; return; }
+    const kind = ["polyline", "arrow", "dim", "leader"].indexOf(mkTool) >= 0 ? mkTool : "dim", t = mk("mkText").value.trim();
+    if (kind === "leader" && !t) { mk("mkTOut").textContent = "Enter the label text first."; return; }
+    mkAdd(geometryJsonUtils.fromJSON({ paths: [mkTPts.map(toWM)], spatialReference: { wkid: 102100 } }), kind, mk("mkColor").value, kind === "leader" ? t : "");
+    mkTPts = []; mkTDraw(); mk("mkTOut").textContent = "Added.";
+  });
 
   // share link: view, basemap, selected parcel and markups packed into the URL hash
   const b64 = function (s) { return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
@@ -4195,7 +4320,8 @@ const LCC = (function () {
       s: Math.round(view.scale), b: mk("basemapSelect").value,
       p: selectedParcelGraphic ? selectedParcelGraphic.attributes[FIELD_PID] : null,
       m: markupLayer.graphics.toArray().filter(function (g) { return !g.attributes.aux; }).map(function (g) {
-        return { k: g.attributes.kind, c: g.attributes.color, t: g.attributes.text, g: JSON.parse(JSON.stringify(g.geometry.toJSON(), function (key, v) { return typeof v === "number" ? Math.round(v * 10) / 10 : v; })) };
+        const a = g.attributes, r1 = function (v) { return Math.round(v * 10) / 10; };
+        return { k: a.kind, c: a.color, t: a.text, l: a.lx != null ? [r1(a.lx), r1(a.ly), r1(a.la || 0)] : undefined, g: JSON.parse(JSON.stringify(g.geometry.toJSON(), function (key, v) { return typeof v === "number" ? Math.round(v * 10) / 10 : v; })) };
       })
     };
     return location.href.split("#")[0] + "#s=" + b64(JSON.stringify(st));
@@ -4212,7 +4338,7 @@ const LCC = (function () {
     try {
       const st = JSON.parse(unb64(m[1]));
       if (st.b) { mk("basemapSelect").value = st.b; mk("basemapSelect").dispatchEvent(new Event("change")); }
-      (st.m || []).forEach(function (o) { mkAdd(geometryJsonUtils.fromJSON(o.g), o.k, o.c, o.t); });
+      (st.m || []).forEach(function (o) { mkAdd(geometryJsonUtils.fromJSON(o.g), o.k, o.c, o.t, o.l ? { lx: o.l[0], ly: o.l[1], la: o.l[2] } : null); });
       view.goTo({ center: st.c, scale: st.s }, { animate: false });
       if (st.p) parcelLayer.queryFeatures({ where: FIELD_PID + " = '" + String(st.p).replace(/'/g, "''") + "'", outFields: ["*"], returnGeometry: true, outSpatialReference: view.spatialReference })
         .then(function (r) { const f = r.features[0]; if (f) { addSelection(f.attributes.OBJECTID, f); refreshSelectionUI(); } });
