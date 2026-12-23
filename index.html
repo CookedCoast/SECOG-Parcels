@@ -3052,6 +3052,41 @@ require([
   // With a town picked, Zoning / Neighborhood / Property type become dropdowns of the values that town's CAMA records use
   // (they differ town to town). With no town they stay "contains" text boxes.
   const TOWN_LISTS = [["filterZone", CAMA_ZONE], ["filterNeighborhood", CAMA_NEIGHBORHOOD], ["filterPropertyType", CAMA_STATE_USE_DESC]];
+  // Zoning list comes from the regional zoning map (clean codes, "GC - Commercial"); the assessor's zone codes are inconsistent
+  // (R40 / R-40 / GC/R10 …) and don't always match the map (map IPMR vs assessor I). A pick filters parcels by location.
+  const zoningLookup = new FeatureLayer({ url: ZONING_URL });
+  const ZCATS = ["Residential", "Mixed Use", "Commercial", "Industrial", "Institutional", "Agricultural", "Open Space"];
+  function zoneCategory(a) { // same rule as the Zoning layer and the Housing zoning map
+    const au = String(a.AllowedUses || "").toLowerCase(), i = au.indexOf("special permit:"), m = (i < 0 ? au : au.slice(0, i)).replace(/accessory[^,;]*|adus?\b/g, "");
+    if (a.Zones_Gen === "Residential" && /residen|dwelling|single|\bone-|1.family|detached|rural/.test(m) &&
+      !/multi.?family|two.family|apartment|duplex|townhouse|attached|multiple.dwelling|elderly housing|affordable|middle housing/.test(m)) return "Single-family only";
+    return ZCATS.indexOf(a.Zones_Gen) >= 0 ? a.Zones_Gen : "Other";
+  }
+  const zoneNorm = function (v) { return String(v || "").toUpperCase().replace(/[\s.\-_]/g, ""); };
+  const zoneAreaCache = {};
+  function zoneArea(town, code) { // the zone's polygons in that town, merged; Web Mercator like the parcel query below
+    const k = town + "|" + code;
+    return zoneAreaCache[k] || (zoneAreaCache[k] = zoningLookup.queryFeatures({
+      where: "TownName = '" + town.replace(/'/g, "''") + "' AND ZONECLASS = '" + code.replace(/'/g, "''") + "'",
+      outFields: ["OBJECTID"], returnGeometry: true, outSpatialReference: { wkid: 102100 }
+    }).then(function (r) { return r.features.length ? geometryEngine.union(r.features.map(function (f) { return f.geometry; })) : null; },
+      function (e) { delete zoneAreaCache[k]; throw e; }));
+  }
+  function listOptions(town, field) { // [value, label] pairs for one dropdown, plus where they came from
+    const q = function (layer, where, fields) { return layer.queryFeatures({ where: where, outFields: fields, returnDistinctValues: true, returnGeometry: false }); };
+    const camaList = function () {
+      return q(camaTable, "property_city = '" + town.toUpperCase().replace(/'/g, "''") + "' AND " + field + " IS NOT NULL", field === CAMA_ZONE ? [CAMA_ZONE, "zone_description"] : [field])
+        .then(function (r) { return { src: "cama", opts: r.features.map(function (f) {
+          const v = String(f.attributes[field]).trim(), d = field === CAMA_ZONE && f.attributes.zone_description ? " - " + String(f.attributes.zone_description).trim() : "";
+          return [v, v + d]; }) }; });
+    };
+    if (field !== CAMA_ZONE) return camaList();
+    return q(zoningLookup, "TownName = '" + town.replace(/'/g, "''") + "' AND ZONECLASS IS NOT NULL AND ZONECLASS NOT IN ('ROW','BRIDGE')", ["ZONECLASS", "Zones_Gen", "AllowedUses"])
+      .then(function (r) {
+        if (!r.features.length) return camaList(); // town not in the zoning map: fall back to the assessor's codes
+        return { src: "zoning", opts: r.features.map(function (f) { const v = String(f.attributes.ZONECLASS).trim(); return [v, v + " - " + zoneCategory(f.attributes)]; }) };
+      });
+  }
   let townListToken = 0;
   function setTownLists(town, keepText) {
     const token = ++townListToken;
@@ -3060,25 +3095,17 @@ require([
       const inp = document.getElementById(t[0]), sel = document.getElementById(t[0] + "Sel"), field = t[1];
       inp.hidden = !!town; sel.hidden = !town;
       if (town && !keepText) inp.value = "";
-      sel.innerHTML = town ? '<option value="">Loading…</option>' : ""; sel.disabled = !!town;
+      sel.innerHTML = town ? '<option value="">Loading…</option>' : ""; sel.disabled = !!town; sel.dataset.src = "";
       if (!town) return;
-      camaTable.queryFeatures({
-        where: "property_city = '" + town.toUpperCase().replace(/'/g, "''") + "' AND " + field + " IS NOT NULL",
-        outFields: field === CAMA_ZONE ? [CAMA_ZONE, "zone_description"] : [field], returnDistinctValues: true, returnGeometry: false
-      }).then(function (r) {
+      listOptions(town, field).then(function (res) {
         if (token !== townListToken) return;
-        const seen = {}, opts = [];
-        r.features.forEach(function (f) {
-          const v = String(f.attributes[field]).trim(); if (!v || seen[v]) return; seen[v] = 1;
-          const d = field === CAMA_ZONE && f.attributes.zone_description ? " · " + String(f.attributes.zone_description).trim() : "";
-          opts.push([v, v + d]);
-        });
+        const seen = {}, opts = res.opts.filter(function (o) { if (!o[0] || seen[o[0]]) return false; seen[o[0]] = 1; return true; });
         opts.sort(function (a, b) { return a[0].localeCompare(b[0], undefined, { numeric: true }); });
         const attr = function (v) { return txt(v).replace(/"/g, "&quot;"); };
         sel.innerHTML = '<option value="">Any (' + opts.length + ")</option>" + opts.map(function (o) { return '<option value="' + attr(o[0]) + '">' + txt(o[1]) + "</option>"; }).join("");
-        sel.disabled = false;
-        const typed = inp.value.trim().toLowerCase(), hit = typed && opts.filter(function (o) { return o[0].toLowerCase() === typed; })[0];
-        if (hit) { sel.value = hit[0]; inp.value = ""; } // an Ask or typed value that names an option becomes the pick
+        sel.disabled = false; sel.dataset.src = res.src;
+        const typed = inp.value.trim(), hit = typed && opts.filter(function (o) { return zoneNorm(o[0]) === zoneNorm(typed); })[0];
+        if (hit) { sel.value = hit[0]; inp.value = ""; } // an Ask or typed value that names an option becomes the pick (R40 = R-40)
       }).catch(function (e) { console.error(e); if (token === townListToken) { sel.hidden = true; inp.hidden = false; } });
     });
   }
@@ -3108,7 +3135,7 @@ require([
     if (owner.trim()) conditions.push(CAMA_OWNER + " LIKE '%" + esc(owner) + "%'");
     TOWN_LISTS.forEach(function (t) { // a dropdown pick is an exact match; typed text is "contains"
       const sel = document.getElementById(t[0] + "Sel"), typed = document.getElementById(t[0]).value;
-      if (!sel.hidden && sel.value) conditions.push(t[1] + " = '" + sel.value.replace(/'/g, "''") + "'");
+      if (!sel.hidden && sel.value) { if (sel.dataset.src !== "zoning") conditions.push(t[1] + " = '" + sel.value.replace(/'/g, "''") + "'"); }
       else if (typed.trim()) conditions.push(t[1] + " LIKE '%" + esc(typed) + "%'");
     });
     if (assessedMin !== "") conditions.push(CAMA_ASSESSED + " >= " + Number(assessedMin));
@@ -3117,6 +3144,17 @@ require([
     if (acresMax !== "") conditions.push(CAMA_LAND_ACRES + " <= " + Number(acresMax));
     if (salePriceMin !== "") conditions.push(CAMA_SALE_PRICE + " >= " + Number(salePriceMin));
     if (salePriceMax !== "") conditions.push(CAMA_SALE_PRICE + " <= " + Number(salePriceMax));
+
+    // zoning-map pick: keep parcels whose center falls inside that zone's polygons in this town
+    const zSel = document.getElementById("filterZoneSel"), zoneCode = !zSel.hidden && zSel.value && zSel.dataset.src === "zoning" ? zSel.value : null;
+    const parcelQuery = function (params, cap) {
+      if (!zoneCode) return queryAllFeatures(parcelLayer, params, cap);
+      return zoneArea(town, zoneCode).then(function (area) {
+        if (!area) return [];
+        return queryAllFeatures(parcelLayer, Object.assign({ geometry: area, spatialRelationship: "intersects", outSpatialReference: { wkid: 102100 } }, params), cap)
+          .then(function (fs) { return fs.filter(function (f) { return f.geometry && geometryEngine.contains(area, f.geometry.centroid); }); });
+      });
+    };
 
     if (conditions.length === 0 && !townClause) {
       filterHighlightLayer.removeAll();
@@ -3128,7 +3166,7 @@ require([
     if (conditions.length === 0) {
       statusEl.textContent = "Applying filter…";
 
-      queryAllFeatures(parcelLayer, {
+      parcelQuery({
         where: townClause,
         outFields: ["*"],
         returnGeometry: true
@@ -3172,7 +3210,7 @@ require([
 
       statusEl.textContent = uniqueLinks.length + " parcel" + (uniqueLinks.length === 1 ? "" : "s") + " match these filters. Loading details…";
 
-      queryAllFeatures(parcelLayer, {
+      parcelQuery({
         where: parcelWhere,
         outFields: ["*"],
         returnGeometry: true
