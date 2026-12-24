@@ -1,5 +1,9 @@
 {
   "name": "secog-parcels",
   "compatibility_date": "2026-10-01",
-  "assets": { "directory": "." }
+  "main": "src/worker.js",
+  // static site; requests that match no file (only /api/ask) reach the Worker
+  "assets": { "directory": ".", "binding": "ASSETS" },
+  // Workers AI for the Ask bar (free daily allocation)
+  "ai": { "binding": "AI" }
 }
