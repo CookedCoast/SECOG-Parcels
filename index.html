@@ -901,7 +901,7 @@
   <div id="appHeader">
     <div class="brand"><img class="mini-logo" src="secog-mark.svg" alt="SECOG"> SECOG Parcel Viewer <span style="font-weight:400;font-size:11px;color:#b9cde4;margin-left:6px;">parcels.secogct.gov</span></div>
     <div class="viewSwitch"><button id="viewMapBtn" class="active">Map</button><button id="viewTableBtn">Table</button></div>
-    <div id="askWrap"><input id="askInput" type="text" placeholder='Ask: "vacant land over 10 acres in Montville"' autocomplete="off" /><button id="askBtn" class="hdrBtn">Ask</button><div id="askStatus"></div></div>
+    <div id="askWrap"><input id="askInput" type="text" placeholder='Ask anything: "homes in Niantic that sold over $500k"' autocomplete="off" maxlength="300" /><button id="askBtn" class="hdrBtn">Ask</button><div id="askStatus"></div></div>
     <div class="spacer"></div>
     <button id="shareBtn" class="hdrBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg> Share link</button>
   </div>
@@ -3973,7 +3973,7 @@ require([
     img.src = exportCanvas.toDataURL("image/jpeg", 0.92);
   });
 
-  // ================= PLAIN-ENGLISH SEARCH (rule-based, no backend) =================
+  // ================= PLAIN-ENGLISH SEARCH: AI (Workers AI via /api/ask) first, rule-based parser as fallback =================
   const ASK_TOWNS = ["North Stonington","New London","East Lyme","Stonington","Bozrah","Colchester","Franklin","Griswold","Groton","Lebanon","Ledyard","Lisbon","Montville","Norwich","Preston","Salem","Sprague","Waterford","Windham"];
   const ASK_TYPES = { vacant: "Vacant", residential: "Resid", commercial: "Comm", industrial: "Indust", apartment: "Apart", condo: "Condo", condominium: "Condo", farm: "Farm", exempt: "Exempt", "single family": "Single", "two family": "Two Fam", "three family": "Three Fam" };
   const ASK_MIN = "(?:over|above|more than|greater than|larger than|bigger than|at least|exceeding|>)";
@@ -4025,23 +4025,62 @@ require([
     return { fields: f, notes: notes };
   }
 
-  function runAsk() {
+  // Fields from the AI, checked again here (the page never trusts them blindly), with the same notes parseAsk writes.
+  const ASK_TYPE_VALUES = Object.keys(ASK_TYPES).map(function (k) { return ASK_TYPES[k]; });
+  function askFromFields(raw) {
+    const f = {}, notes = [], str = function (v) { return String(v == null ? "" : v).trim().slice(0, 60); };
+    const town = ASK_TOWNS.filter(function (t) { return t.toLowerCase() === str(raw.town).toLowerCase(); })[0];
+    if (town) { f.town = town; notes.push("Town: " + town); }
+    ["acres", "assessed", "sale"].forEach(function (k) {
+      ["Min", "Max"].forEach(function (e) { const v = Number(raw[k + e]); if (isFinite(v) && v > 0) f[k + e] = v; });
+    });
+    if (f.acresMin != null) notes.push("Acres ≥ " + f.acresMin);
+    if (f.acresMax != null) notes.push("Acres ≤ " + f.acresMax);
+    ["assessed", "sale"].forEach(function (k) {
+      if (f[k + "Min"] != null) notes.push((k === "sale" ? "Sale price" : "Assessed") + " ≥ $" + f[k + "Min"].toLocaleString());
+      if (f[k + "Max"] != null) notes.push((k === "sale" ? "Sale price" : "Assessed") + " ≤ $" + f[k + "Max"].toLocaleString());
+    });
+    if (str(raw.owner)) { f.owner = str(raw.owner); notes.push("Owner: " + f.owner); }
+    if (str(raw.zone)) { f.zone = str(raw.zone).toUpperCase(); notes.push("Zone: " + f.zone); }
+    if (str(raw.street)) { f.street = str(raw.street); notes.push("Street: " + f.street); }
+    if (str(raw.neighborhood)) { f.neighborhood = str(raw.neighborhood); notes.push("Neighborhood: " + f.neighborhood); }
+    const type = ASK_TYPE_VALUES.filter(function (t) { return t.toLowerCase() === str(raw.type).toLowerCase(); })[0];
+    if (type) { f.type = type; notes.push("Use contains: " + type); }
+    return { fields: f, notes: notes, notApplied: str(raw.notApplied).slice(0, 120) };
+  }
+  function askAI(q) { // resolves to null when the AI can't help (offline, busy, out of free allowance, nothing understood)
+    const ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 9000);
+    return fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q: q.slice(0, 300) }), signal: ctl.signal })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (j) { const r = j && j.fields ? askFromFields(j.fields) : null; return r && r.notes.length ? r : null; })
+      .catch(function () { return null; })
+      .finally(function () { clearTimeout(timer); });
+  }
+  let askBusy = false;
+  async function runAsk() {
     const q = document.getElementById("askInput").value;
     const st = document.getElementById("askStatus");
-    if (!q.trim()) return;
-    const r = parseAsk(q), f = r.fields;
+    if (!q.trim() || askBusy) return;
+    askBusy = true; document.getElementById("askBtn").disabled = true;
+    st.innerHTML = "Working out what to search for…"; st.classList.add("on");
+    let r = await askAI(q), via = "AI";
+    askBusy = false; document.getElementById("askBtn").disabled = false;
+    if (!r) { r = parseAsk(q); via = ""; }
+    const f = r.fields;
     if (!r.notes.length) {
       st.innerHTML = "Couldn't find anything to filter on. Try: <i>vacant land over 10 acres in Montville</i>, <i>assessed over $1m in Groton</i>, <i>owned by City of Norwich</i>.";
       st.classList.add("on"); return;
     }
     const set = function (id, v) { document.getElementById(id).value = v == null ? "" : v; };
     set("filterTown", f.town); set("filterStreet", f.street); set("filterOwner", f.owner); set("filterZone", f.zone);
-    set("filterNeighborhood", ""); set("filterPropertyType", f.type);
+    set("filterNeighborhood", f.neighborhood); set("filterPropertyType", f.type);
     set("filterAssessedMin", f.assessedMin); set("filterAssessedMax", f.assessedMax);
     set("filterAcresMin", f.acresMin); set("filterAcresMax", f.acresMax);
     set("filterSalePriceMin", f.saleMin); set("filterSalePriceMax", f.saleMax);
     setTownLists(f.town || "", true);
-    st.innerHTML = "<b>Searching for:</b> " + r.notes.map(txt).join(" · ") + "<br><span style='color:#666'>Edit in Filters to refine.</span>";
+    st.innerHTML = "<b>Searching for:</b> " + r.notes.map(txt).join(" · ") +
+      (r.notApplied ? "<br><span style='color:#a15c00'>Not applied: " + txt(r.notApplied) + "</span>" : "") +
+      "<br><span style='color:#666'>Edit in Filters to refine." + (via ? " · Understood with AI" : "") + "</span>";
     st.classList.add("on");
     document.getElementById("applyFiltersBtn").click();
     setView("map");
