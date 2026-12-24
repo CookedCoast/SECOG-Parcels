@@ -635,6 +635,10 @@
   #askStatus { position: absolute; top: 40px; left: 0; right: 0; background: #fff; color: var(--ink); border-radius: 6px; padding: 8px 10px;
     font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.25); display: none; }
   #askStatus.on { display: block; }
+  #askStatus { max-height: 60vh; overflow-y: auto; line-height: 1.45; } #askStatus .askAnswer { white-space: pre-wrap; margin-top: 4px; }
+  #askMic { margin: 0; width: auto; padding: 6px 9px; display: inline-flex; align-items: center; } #askMic[hidden] { display: none; }
+  #askMic.listening { background: #c92a2a !important; color: #fff !important; animation: micPulse 1.2s infinite; }
+  @keyframes micPulse { 50% { box-shadow: 0 0 0 6px rgba(201,42,42,.25); } }
 
   /* ===== Polish: Atlas-like buttons, headers, field values ===== */
   :root { --accent: #0c64a8; --accent-soft: #e6eef8; }
@@ -901,7 +905,7 @@
   <div id="appHeader">
     <div class="brand"><img class="mini-logo" src="secog-mark.svg" alt="SECOG"> SECOG Parcel Viewer <span style="font-weight:400;font-size:11px;color:#b9cde4;margin-left:6px;">parcels.secogct.gov</span></div>
     <div class="viewSwitch"><button id="viewMapBtn" class="active">Map</button><button id="viewTableBtn">Table</button></div>
-    <div id="askWrap"><input id="askInput" type="text" placeholder='Ask anything: "homes in Niantic that sold over $500k"' autocomplete="off" maxlength="300" /><button id="askBtn" class="hdrBtn">Ask</button><div id="askStatus"></div></div>
+    <div id="askWrap"><input id="askInput" type="text" placeholder='Ask anything: "homes in Niantic that sold over $500k"' autocomplete="off" maxlength="300" /><button id="askMic" class="hdrBtn" type="button" title="Speak your question" aria-label="Speak your question" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button><button id="askBtn" class="hdrBtn">Ask</button><div id="askStatus"></div></div>
     <div class="spacer"></div>
     <button id="shareBtn" class="hdrBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg> Share link</button>
   </div>
@@ -1053,6 +1057,23 @@
           <input id="filterSalePriceMin" type="number" placeholder="Min" />
           <input id="filterSalePriceMax" type="number" placeholder="Max" />
         </div>
+        <label>Last sale year</label>
+        <div class="btn-row">
+          <input id="filterSaleYearMin" type="number" placeholder="From" min="1700" max="2100" />
+          <input id="filterSaleYearMax" type="number" placeholder="To" min="1700" max="2100" />
+        </div>
+        <label>Year built</label>
+        <div class="btn-row">
+          <input id="filterBuiltMin" type="number" placeholder="From" min="1600" max="2100" />
+          <input id="filterBuiltMax" type="number" placeholder="To" min="1600" max="2100" />
+        </div>
+        <label>Living area (sq ft)</label>
+        <div class="btn-row">
+          <input id="filterLivingMin" type="number" placeholder="Min" />
+          <input id="filterLivingMax" type="number" placeholder="Max" />
+        </div>
+        <label for="filterBedsMin">Bedrooms (at least)</label>
+        <input id="filterBedsMin" type="number" min="1" max="50" placeholder="e.g. 3" />
         <button id="applyFiltersBtn">Apply filters</button>
         <button id="resetFiltersBtn" class="secondary">Reset</button>
         <div class="status" id="filterStatus"></div>
@@ -1420,7 +1441,7 @@ require([
 
   const RESULTS_CAMA_FIELDS = [
     CAMA_OWNER, CAMA_MAIL_ADDR, CAMA_MAIL_ADDR2, CAMA_MAIL_CITY,
-    CAMA_MAIL_STATE, CAMA_MAIL_ZIP, CAMA_ASSESSED
+    CAMA_MAIL_STATE, CAMA_MAIL_ZIP, CAMA_ASSESSED, CAMA_SALE_PRICE
   ];
 
   // Preset reference overlays for the left panel's "Layers" tab.
@@ -3125,6 +3146,23 @@ require([
   }
   document.getElementById("filterTown").addEventListener("change", function () { setTownLists(this.value, false); });
 
+  // sale_date is text (M/D/YYYY), so a year range becomes year patterns: a "from" year lists the years up to the "to" year
+  // (or this year); a "to" year alone excludes the later years.
+  function saleYearWhere(from, to) {
+    const now = new Date().getFullYear(), yr = function (y) { return Math.round(Math.min(Math.max(y, 1700), now)); };
+    if (from == null && to == null) return null;
+    if (from != null) {
+      const a = yr(from), b = to != null ? yr(to) : now, ys = [];
+      for (let y = a; y <= b; y++) ys.push("sale_date LIKE '%/" + y + "%'");
+      return ys.length ? "(" + ys.join(" OR ") + ")" : "1=0";
+    }
+    const ys = ["sale_date IS NOT NULL", "sale_date <> ''"];
+    for (let y = yr(to) + 1; y <= now; y++) ys.push("sale_date NOT LIKE '%/" + y + "%'");
+    return "(" + ys.join(" AND ") + ")";
+  }
+  let askAfterFilter = null; // one-shot hook: the Ask bar's summary runs on the next filter results
+  function filterDone(features, camaByLink) { const cb = askAfterFilter; askAfterFilter = null; if (cb) cb(features, camaByLink || {}); }
+
   document.getElementById("applyFiltersBtn").addEventListener("click", function () {
     const statusEl = document.getElementById("filterStatus");
     const esc = function (v) { return v.trim().replace(/'/g, "''"); };
@@ -3158,6 +3196,15 @@ require([
     if (acresMax !== "") conditions.push(CAMA_LAND_ACRES + " <= " + Number(acresMax));
     if (salePriceMin !== "") conditions.push(CAMA_SALE_PRICE + " >= " + Number(salePriceMin));
     if (salePriceMax !== "") conditions.push(CAMA_SALE_PRICE + " <= " + Number(salePriceMax));
+    const fv = function (id) { const v = document.getElementById(id).value; return v === "" ? null : Number(v); };
+    const builtMin = fv("filterBuiltMin"), builtMax = fv("filterBuiltMax"), livMin = fv("filterLivingMin"), livMax = fv("filterLivingMax"), bedsMin = fv("filterBedsMin");
+    if (builtMin != null) conditions.push("ayb >= " + builtMin);
+    if (builtMax != null) conditions.push("ayb <= " + builtMax);
+    if (livMin != null) conditions.push(CAMA_LIVING_AREA + " >= " + livMin);
+    if (livMax != null) conditions.push(CAMA_LIVING_AREA + " <= " + livMax);
+    if (bedsMin != null) conditions.push(CAMA_BEDROOMS + " >= " + bedsMin);
+    const syw = saleYearWhere(fv("filterSaleYearMin"), fv("filterSaleYearMax"));
+    if (syw) conditions.push(syw);
 
     // zoning-map pick: keep parcels whose center falls inside that zone's polygons in this town
     const zSel = document.getElementById("filterZoneSel"), zoneCode = !zSel.hidden && zSel.value && zSel.dataset.src === "zoning" ? zSel.value : null;
@@ -3188,6 +3235,7 @@ require([
         highlightFilterMatches(parcelFeatures);
         const rows = parcelFeatures.map(function (f) { return buildResultsRow(f, {}); });
         setActiveResults("Filtered parcels", rows, parcelFeatures);
+        filterDone(parcelFeatures, null);
         statusEl.textContent = parcelFeatures.length + " parcel" + (parcelFeatures.length === 1 ? "" : "s") + " match this filter.";
       }).catch(function (err) {
         console.error(err);
@@ -3213,6 +3261,7 @@ require([
       const uniqueLinks = Object.keys(camaByLink);
 
       if (uniqueLinks.length === 0) {
+        filterDone([], camaByLink);
         filterHighlightLayer.removeAll();
         statusEl.textContent = "No parcels match these filters.";
         setActiveResults("Filtered parcels", [], []);
@@ -3234,6 +3283,7 @@ require([
           return buildResultsRow(f, camaByLink[f.attributes[FIELD_LINK]]);
         });
         setActiveResults("Filtered parcels", rows, parcelFeatures);
+        filterDone(parcelFeatures, camaByLink);
         statusEl.textContent = parcelFeatures.length + " parcel" + (parcelFeatures.length === 1 ? "" : "s") + " match these filters.";
       }).catch(function (err) {
         console.error(err);
@@ -3248,7 +3298,8 @@ require([
   document.getElementById("resetFiltersBtn").addEventListener("click", function () {
     ["filterTown", "filterStreet", "filterOwner", "filterZone", "filterNeighborhood", "filterPropertyType",
      "filterAssessedMin", "filterAssessedMax", "filterAcresMin", "filterAcresMax",
-     "filterSalePriceMin", "filterSalePriceMax"].forEach(function (id) {
+     "filterSalePriceMin", "filterSalePriceMax", "filterSaleYearMin", "filterSaleYearMax", "filterBuiltMin", "filterBuiltMax",
+     "filterLivingMin", "filterLivingMax", "filterBedsMin"].forEach(function (id) {
       document.getElementById(id).value = "";
     });
     setTownLists("", false);
@@ -4027,19 +4078,19 @@ require([
 
   // Fields from the AI, checked again here (the page never trusts them blindly), with the same notes parseAsk writes.
   const ASK_TYPE_VALUES = Object.keys(ASK_TYPES).map(function (k) { return ASK_TYPES[k]; });
+  const ASK_RANGES = [["acres", "Acres", ""], ["assessed", "Assessed", "$"], ["sale", "Sale price", "$"], ["saleYear", "Sale year", ""],
+    ["built", "Year built", ""], ["living", "Living area (sq ft)", ""]];
   function askFromFields(raw) {
     const f = {}, notes = [], str = function (v) { return String(v == null ? "" : v).trim().slice(0, 60); };
     const town = ASK_TOWNS.filter(function (t) { return t.toLowerCase() === str(raw.town).toLowerCase(); })[0];
     if (town) { f.town = town; notes.push("Town: " + town); }
-    ["acres", "assessed", "sale"].forEach(function (k) {
-      ["Min", "Max"].forEach(function (e) { const v = Number(raw[k + e]); if (isFinite(v) && v > 0) f[k + e] = v; });
+    ASK_RANGES.forEach(function (r) {
+      ["Min", "Max"].forEach(function (e) {
+        const v = Number(raw[r[0] + e]); if (!(isFinite(v) && v > 0)) return;
+        f[r[0] + e] = v; notes.push(r[1] + (e === "Min" ? " ≥ " : " ≤ ") + r[2] + (r[2] ? v.toLocaleString() : v));
+      });
     });
-    if (f.acresMin != null) notes.push("Acres ≥ " + f.acresMin);
-    if (f.acresMax != null) notes.push("Acres ≤ " + f.acresMax);
-    ["assessed", "sale"].forEach(function (k) {
-      if (f[k + "Min"] != null) notes.push((k === "sale" ? "Sale price" : "Assessed") + " ≥ $" + f[k + "Min"].toLocaleString());
-      if (f[k + "Max"] != null) notes.push((k === "sale" ? "Sale price" : "Assessed") + " ≤ $" + f[k + "Max"].toLocaleString());
-    });
+    const beds = Number(raw.bedsMin); if (isFinite(beds) && beds > 0) { f.bedsMin = beds; notes.push("Bedrooms ≥ " + beds); }
     if (str(raw.owner)) { f.owner = str(raw.owner); notes.push("Owner: " + f.owner); }
     if (str(raw.zone)) { f.zone = str(raw.zone).toUpperCase(); notes.push("Zone: " + f.zone); }
     if (str(raw.street)) { f.street = str(raw.street); notes.push("Street: " + f.street); }
@@ -4048,45 +4099,195 @@ require([
     if (type) { f.type = type; notes.push("Use contains: " + type); }
     return { fields: f, notes: notes, notApplied: str(raw.notApplied).slice(0, 120) };
   }
-  function askAI(q) { // resolves to null when the AI can't help (offline, busy, out of free allowance, nothing understood)
-    const ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 9000);
-    return fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q: q.slice(0, 300) }), signal: ctl.signal })
+  function askPost(path, body, ms) { // resolves to the JSON reply, or null when the AI can't help (offline, busy, out of free allowance)
+    const ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, ms || 9000);
+    return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal })
       .then(function (res) { return res.ok ? res.json() : null; })
-      .then(function (j) { const r = j && j.fields ? askFromFields(j.fields) : null; return r && r.notes.length ? r : null; })
       .catch(function () { return null; })
       .finally(function () { clearTimeout(timer); });
+  }
+  const ASK_LAYER_NAMES = { parcels: "Parcels" };
+  function askLayers(on, off) { // returns names changed
+    const changed = [];
+    [[on, true], [off, false]].forEach(function (pair) {
+      (pair[0] || []).forEach(function (k) {
+        if (k === "parcels") { parcelLayer.visible = pair[1]; changed.push((pair[1] ? "on: " : "off: ") + "Parcels"); return; }
+        const e = presetLayerEntries.filter(function (x) { return x.key === k; })[0];
+        if (e) { e.layer.visible = pair[1]; changed.push((pair[1] ? "on: " : "off: ") + e.title); }
+      });
+    });
+    if (changed.length) { // keep the Layers window checkboxes in step
+      renderPresetGroup("stateLayerList", presetLayerEntries.filter(function (e) { return e.group === "state"; }));
+      renderPresetGroup("femaLayerList", presetLayerEntries.filter(function (e) { return e.group === "fema"; }));
+      renderLayerList();
+    }
+    return changed;
+  }
+  function askBasemap(id, compare) {
+    const sel = document.getElementById("basemapSelect"), name = function (v) { const o = sel.querySelector('option[value="' + v + '"]'); return o ? o.textContent : v; };
+    const done = [];
+    if (id) { sel.value = id; sel.dispatchEvent(new Event("change")); done.push("Basemap: " + name(id)); }
+    if (compare) {
+      const sw = document.getElementById("swipeWith"); sw.value = compare;
+      if (document.getElementById("swipeBtn").textContent.indexOf("Stop") < 0) document.getElementById("swipeBtn").click(); else sw.dispatchEvent(new Event("change"));
+      done.push("Swipe compare: " + name(compare));
+    }
+    return done;
+  }
+  function askSelect(f) { clearAllSelections(); addSelection(f.attributes.OBJECTID, f); refreshSelectionUI(); zoomToFeatures([f]); }
+  async function askZoom(raw) { // an address -> that parcel (selected); a town -> its boundary
+    const esc = function (v) { return String(v).replace(/'/g, "''"); };
+    if (raw.address) {
+      let where = "UPPER(" + FIELD_LOC + ") LIKE '%" + esc(raw.address.toUpperCase().replace(/\s+/g, " ")) + "%'";
+      if (raw.town) where += " AND " + FIELD_TOWN + " = '" + esc(raw.town) + "'";
+      const r = await parcelLayer.queryFeatures({ where: where, outFields: ["*"], returnGeometry: true, num: 20 });
+      if (r.features.length === 1) { askSelect(r.features[0]); return "Zoomed to " + titleCase(r.features[0].attributes[FIELD_LOC]) + ", " + r.features[0].attributes[FIELD_TOWN] + "."; }
+      if (r.features.length > 1) {
+        setActiveResults("Address: \"" + raw.address + "\"", r.features.map(function (f) { return buildResultsRow(f, {}); }), r.features);
+        zoomToFeatures(r.features); return r.features.length + " parcels match \"" + raw.address + "\"" + (raw.town ? " in " + raw.town : "") + ". Pick one in Results.";
+      }
+      if (!raw.town) return "No parcel address matches \"" + raw.address + "\". Try adding the town.";
+    }
+    if (raw.town) {
+      const townsLayer = presetLayerEntries.filter(function (e) { return e.key === "towns"; })[0].layer;
+      const t = await townsLayer.queryFeatures({ where: "Municipality = '" + esc(raw.town) + "'", returnGeometry: true, outFields: [] });
+      if (t.features.length) { view.goTo(t.features[0].geometry.extent.expand(1.1)); return (raw.address ? "No parcel matches \"" + raw.address + "\"; showing " : "Showing ") + raw.town + "."; }
+    }
+    return "Couldn't find that place.";
+  }
+  const ASK_TAB_BTN = { property: "tabBtnPropLinks", values: "tabBtnValuations", sales: "tabBtnSales", comps: "tabBtnComps", stormwater: "tabBtnStorm", planning: "tabBtnPlan" };
+  function askTab(tab) {
+    if (!sidecarFeature) return "Select a parcel first (click it on the map), then ask again.";
+    if (window.innerWidth <= 700) { sc("sidecar").classList.remove("min"); }
+    document.getElementById(ASK_TAB_BTN[tab]).click();
+    return "Opened " + tab.charAt(0).toUpperCase() + tab.slice(1) + " for " + titleCase(sidecarFeature.attributes[FIELD_LOC] || "this parcel") + ".";
+  }
+  // The selected parcel's facts as plain text for /api/explain: what the panel shows, with Sales and Comps loaded if needed.
+  async function askParcelContext() {
+    const f = sidecarFeature, a = f.attributes, parts = ["Parcel: " + (a[FIELD_LOC] || "") + ", " + (a[FIELD_TOWN] || "") + ", parcel ID " + (a[FIELD_PID] || "") + ", GIS acres " + (a[FIELD_ACRES] || "")];
+    if (salesFor !== f) await loadSales(f).catch(function () {});
+    if (compsFor !== f) await loadComps(f).catch(function () {});
+    [["Property", "detailsPanePropLinks"], ["Values", "detailsPaneValuations"], ["Sales", "detailsPaneSales"], ["Comps", "detailsPaneComps"],
+      ["Stormwater", "detailsPaneStorm"], ["Planning", "detailsPanePlan"]].forEach(function (t) {
+      const el = document.getElementById(t[1]); if (!el) return;
+      const tx = el.innerText.replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim();
+      if (tx) parts.push("[" + t[0] + "]\n" + tx.slice(0, 1400));
+    });
+    return parts.join("\n\n").slice(0, 6000);
+  }
+  function askSummaryHtml(features, camaByLink) { // computed here, never by the AI
+    if (!features.length) return "<b>No parcels match.</b>";
+    const acres = features.reduce(function (s, f) { return s + (Number(f.attributes[FIELD_ACRES]) || 0); }, 0);
+    const cama = features.map(function (f) { return camaByLink[f.attributes[FIELD_LINK]] || {}; });
+    const assessed = cama.map(function (c) { return Number(c[CAMA_ASSESSED]); }).filter(function (v) { return v > 0; });
+    const sales = cama.map(function (c) { return Number(c[CAMA_SALE_PRICE]); }).filter(function (v) { return v > 0; });
+    const towns = {}; features.forEach(function (f) { const t = f.attributes[FIELD_TOWN] || "?"; towns[t] = (towns[t] || 0) + 1; });
+    const usd = function (v) { return "$" + Math.round(v).toLocaleString(); };
+    const lines = ["<b>" + features.length.toLocaleString() + " parcel" + (features.length === 1 ? "" : "s") + "</b> · " + acres.toLocaleString(undefined, { maximumFractionDigits: 1 }) + " acres total (GIS)"];
+    if (assessed.length) lines.push("Assessed: median " + usd(median(assessed)) + ", total " + usd(assessed.reduce(function (s, v) { return s + v; }, 0)));
+    if (sales.length) lines.push("Last sale price: median " + usd(median(sales)) + " (" + sales.length + " with a price)");
+    const tk = Object.keys(towns).sort(function (x, y) { return towns[y] - towns[x]; });
+    if (tk.length > 1) lines.push("By town: " + tk.slice(0, 6).map(function (t) { return txt(t) + " " + towns[t]; }).join(", ") + (tk.length > 6 ? " …" : ""));
+    if (features.length >= 5000) lines.push("<span style='color:#a15c00'>Capped at 5,000 parcels; totals cover those only.</span>");
+    return lines.join("<br>");
+  }
+  function askShow(html) { const st = document.getElementById("askStatus"); st.innerHTML = html; st.classList.add("on"); }
+  const ASK_DATA_NOTE = "<br><span style='color:#666;font-size:11px'>AI answer from the data shown in the app; check the tabs before relying on it.</span>";
+
+  // Carries out a non-search request. Returns true when handled (search falls through to the filter path).
+  async function askAct(raw, q) {
+    const side = askLayers(raw.layersOn, raw.layersOff).concat(askBasemap(raw.basemap, raw.compare));
+    const sideHtml = side.length ? "<br><span style='color:#2b6a3f'>" + side.map(txt).join(" · ") + "</span>" : "";
+    const intent = raw.intent || "search";
+    if (intent === "zoom") { askShow(txt(await askZoom(raw)) + sideHtml); setView("map"); return true; }
+    if (intent === "tab") { askShow(txt(raw.tab ? askTab(raw.tab) : "Which tab? Property, Values, Sales, Comps, Stormwater or Planning.") + sideHtml); return true; }
+    if (intent === "layers" || intent === "basemap") { askShow((side.length ? "Done." : "Couldn't tell which layer or map you meant.") + sideHtml); return true; }
+    if (intent === "help") {
+      askShow("Looking that up…");
+      const j = await askPost("/api/explain", { q: q, mode: "help" }, 15000);
+      askShow(j && j.answer ? "<b>How to:</b><div class='askAnswer'>" + txt(j.answer) + "</div>" : "Help isn't available right now. Each tool window has short instructions at the top.");
+      return true;
+    }
+    if (intent === "parcel") {
+      if (!sidecarFeature) { askShow("Select a parcel first (click it on the map), then ask about it."); return true; }
+      askShow("Reading this parcel's data…");
+      const j = await askPost("/api/explain", { q: q, mode: "parcel", context: await askParcelContext() }, 20000);
+      askShow(j && j.answer ? "<b>" + txt(titleCase(sidecarFeature.attributes[FIELD_LOC] || "This parcel")) + ":</b><div class='askAnswer'>" + txt(j.answer) + "</div>" + ASK_DATA_NOTE
+        : "Couldn't get an answer right now. The parcel's tabs have the details.");
+      return true;
+    }
+    if (intent === "other") {
+      askShow("I can search parcels, move the map, switch layers and basemaps, open a parcel's tabs, answer questions about the selected parcel, and explain how to use the map. " +
+        "Zoning rules, setbacks and permits aren't in this data: the Planning tab links to each town's zoning regulations." + sideHtml);
+      return true;
+    }
+    return false;
   }
   let askBusy = false;
   async function runAsk() {
     const q = document.getElementById("askInput").value;
     const st = document.getElementById("askStatus");
     if (!q.trim() || askBusy) return;
-    askBusy = true; document.getElementById("askBtn").disabled = true;
-    st.innerHTML = "Working out what to search for…"; st.classList.add("on");
-    let r = await askAI(q), via = "AI";
-    askBusy = false; document.getElementById("askBtn").disabled = false;
-    if (!r) { r = parseAsk(q); via = ""; }
-    const f = r.fields;
-    if (!r.notes.length) {
-      st.innerHTML = "Couldn't find anything to filter on. Try: <i>vacant land over 10 acres in Montville</i>, <i>assessed over $1m in Groton</i>, <i>owned by City of Norwich</i>.";
-      st.classList.add("on"); return;
+    askBusy = true; document.getElementById("askBtn").disabled = true; askAfterFilter = null;
+    askShow("Working out what you're asking…");
+    try {
+      const j = await askPost("/api/ask", { q: q.slice(0, 300) });
+      const raw = j && j.fields ? j.fields : null;
+      if (raw && await askAct(raw, q)) return;
+      let r = raw ? askFromFields(raw) : null, via = "AI";
+      if (!r || !r.notes.length) { r = parseAsk(q); via = ""; }
+      const f = r.fields;
+      if (!r.notes.length) {
+        askShow("Couldn't find anything to search for. Try: <i>vacant land over 10 acres in Montville</i>, <i>zoom to 12 Main St Norwich</i>, <i>show flood zones</i>, <i>how do I print?</i>");
+        return;
+      }
+      const set = function (id, v) { document.getElementById(id).value = v == null ? "" : v; };
+      set("filterTown", f.town); set("filterStreet", f.street); set("filterOwner", f.owner); set("filterZone", f.zone);
+      set("filterNeighborhood", f.neighborhood); set("filterPropertyType", f.type);
+      set("filterAssessedMin", f.assessedMin); set("filterAssessedMax", f.assessedMax);
+      set("filterAcresMin", f.acresMin); set("filterAcresMax", f.acresMax);
+      set("filterSalePriceMin", f.saleMin); set("filterSalePriceMax", f.saleMax);
+      set("filterSaleYearMin", f.saleYearMin); set("filterSaleYearMax", f.saleYearMax);
+      set("filterBuiltMin", f.builtMin); set("filterBuiltMax", f.builtMax);
+      set("filterLivingMin", f.livingMin); set("filterLivingMax", f.livingMax); set("filterBedsMin", f.bedsMin);
+      setTownLists(f.town || "", true);
+      const head = "<b>Searching for:</b> " + r.notes.map(txt).join(" · ") +
+        (r.notApplied ? "<br><span style='color:#a15c00'>Not applied: " + txt(r.notApplied) + "</span>" : "");
+      const foot = "<br><span style='color:#666'>Edit in Filters to refine." + (via ? " · Understood with AI" : "") + "</span>";
+      askShow(head + (raw && raw.summary ? "<br>Counting…" : "") + foot);
+      if (raw && raw.summary) {
+        const t0 = Date.now();
+        askAfterFilter = function (features, camaByLink) { if (Date.now() - t0 < 120000) askShow(head + "<br>" + askSummaryHtml(features, camaByLink) + foot); };
+      }
+      document.getElementById("applyFiltersBtn").click();
+      setView("map");
+    } finally {
+      askBusy = false; document.getElementById("askBtn").disabled = false;
     }
-    const set = function (id, v) { document.getElementById(id).value = v == null ? "" : v; };
-    set("filterTown", f.town); set("filterStreet", f.street); set("filterOwner", f.owner); set("filterZone", f.zone);
-    set("filterNeighborhood", f.neighborhood); set("filterPropertyType", f.type);
-    set("filterAssessedMin", f.assessedMin); set("filterAssessedMax", f.assessedMax);
-    set("filterAcresMin", f.acresMin); set("filterAcresMax", f.acresMax);
-    set("filterSalePriceMin", f.saleMin); set("filterSalePriceMax", f.saleMax);
-    setTownLists(f.town || "", true);
-    st.innerHTML = "<b>Searching for:</b> " + r.notes.map(txt).join(" · ") +
-      (r.notApplied ? "<br><span style='color:#a15c00'>Not applied: " + txt(r.notApplied) + "</span>" : "") +
-      "<br><span style='color:#666'>Edit in Filters to refine." + (via ? " · Understood with AI" : "") + "</span>";
-    st.classList.add("on");
-    document.getElementById("applyFiltersBtn").click();
-    setView("map");
   }
   document.getElementById("askBtn").addEventListener("click", runAsk);
   document.getElementById("askInput").addEventListener("keydown", function (e) { if (e.key === "Enter") runAsk(); });
+
+  // Speech to text: the browser's own recognizer (Chrome, Edge, Safari); the button stays hidden where there is none.
+  (function () {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition, btn = document.getElementById("askMic");
+    if (!SR) return;
+    btn.hidden = false;
+    let rec = null;
+    btn.addEventListener("click", function () {
+      if (rec) { rec.stop(); return; }
+      rec = new SR(); rec.lang = "en-US"; rec.interimResults = true; rec.maxAlternatives = 1;
+      const input = document.getElementById("askInput"); let finalText = "";
+      rec.onresult = function (e) {
+        let t = ""; for (let i = 0; i < e.results.length; i++) { t += e.results[i][0].transcript; if (e.results[i].isFinal) finalText = t; }
+        input.value = t;
+      };
+      rec.onerror = function (e) { askShow(e.error === "not-allowed" ? "Microphone access was blocked. Allow it in the browser's site settings to speak questions." : "Didn't catch that. Try again or type the question."); };
+      rec.onend = function () { rec = null; btn.classList.remove("listening"); btn.title = "Speak your question"; if (finalText.trim()) runAsk(); };
+      btn.classList.add("listening"); btn.title = "Listening… click to stop"; askShow("Listening… speak your question.");
+      rec.start();
+    });
+  })();
   document.addEventListener("click", function (e) { if (!e.target.closest("#askWrap")) document.getElementById("askStatus").classList.remove("on"); });
 
   // ================= HOVER TOOLTIP (after 0.5s dwell) + CURSOR COORDINATES =================

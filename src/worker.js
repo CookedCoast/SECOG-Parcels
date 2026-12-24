@@ -1,87 +1,148 @@
-// Ask bar backend: turns a plain-English question into the app's filter fields with Workers AI.
-// The model only fills fields; the page validates them again and builds every query itself.
-// Everything that isn't /api/ask is served from the static assets as before.
+// Ask bar backend (Workers AI). Two endpoints:
+//   POST /api/ask     {q}                 -> {fields}: what the question wants, from a fixed menu (filters, map commands,
+//                                            tabs, parcel question, help). The page validates it again and does the work.
+//   POST /api/explain {q, mode, context}  -> {answer}: short plain-English answer from the selected parcel's data the page
+//                                            sends (mode "parcel") or from the built-in help guide (mode "help").
+// Every other path is served from the static assets as before.
 
 const MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
 const TOWNS = ["Bozrah", "Colchester", "East Lyme", "Franklin", "Griswold", "Groton", "Lebanon", "Ledyard", "Lisbon", "Montville",
   "New London", "North Stonington", "Norwich", "Preston", "Salem", "Sprague", "Stonington", "Waterford", "Windham"];
 const TYPES = ["Vacant", "Resid", "Single", "Two Fam", "Three Fam", "Apart", "Condo", "Comm", "Indust", "Farm", "Exempt"];
-const TEXT = ["street", "owner", "zone", "neighborhood"];
-const NUMS = ["assessedMin", "assessedMax", "acresMin", "acresMax", "saleMin", "saleMax"];
+const INTENTS = ["search", "zoom", "layers", "basemap", "tab", "parcel", "help", "other"];
+const LAYERS = { parcels: "parcel lines", zoning: "zoning districts", buildings: "building footprints", towns: "town boundaries",
+  elevation: "elevation / terrain color ramp", ctWetlands: "wetlands (NWI)", regulatedWetlands: "regulated wetlands",
+  farmlandSoils: "farmland soils", naturalDiversity: "natural diversity / endangered species areas", nfhl: "FEMA flood zones" };
+const BASEMAPS = { "streets-navigation-vector": "streets", hybrid: "satellite with labels", satellite: "satellite", "topo-vector": "topographic",
+  "gray-vector": "light gray", "ct-2023": "CT aerial photos 2023 (default for 'aerials')", "ct-2019": "CT aerials 2019", "ct-2016": "CT aerials 2016",
+  "ct-2012": "CT aerials 2012", "ct-1934": "historic 1934 aerials", "ct-relief": "lidar shaded relief", "ct-hillshade": "lidar hillshade" };
+const TABS = ["property", "values", "sales", "comps", "stormwater", "planning"];
+const TEXT = { street: 60, owner: 60, zone: 20, neighborhood: 40, address: 80 };
+const NUMS = { assessedMin: [1, 1e10], assessedMax: [1, 1e10], acresMin: [0.001, 1e5], acresMax: [0.001, 1e5], saleMin: [1, 1e10], saleMax: [1, 1e10],
+  saleYearMin: [1700, 2100], saleYearMax: [1700, 2100], builtMin: [1600, 2100], builtMax: [1600, 2100],
+  livingMin: [1, 1e6], livingMax: [1, 1e6], bedsMin: [1, 50] };
+const S = { type: "string" }, N = { type: "number" }, A = { type: "array", items: S };
+const SCHEMA = { type: "object", properties: Object.assign({ intent: S, town: S, type: S, notApplied: S, basemap: S, compare: S, tab: S,
+  layersOn: A, layersOff: A, summary: { type: "boolean" } },
+  Object.fromEntries(Object.keys(TEXT).map((k) => [k, S])), Object.fromEntries(Object.keys(NUMS).map((k) => [k, N]))) };
 
-const SCHEMA = {
-  type: "object",
-  properties: Object.assign(
-    { town: { type: "string" }, type: { type: "string" }, notApplied: { type: "string" } },
-    Object.fromEntries(TEXT.map((k) => [k, { type: "string" }])),
-    Object.fromEntries(NUMS.map((k) => [k, { type: "number" }]))
-  )
-};
+const SYSTEM = `You read requests typed into a parcel map of southeastern Connecticut and reply with JSON only.
+Pick intent:
+- "search": find parcels matching conditions. Fill the filter fields below. Set summary true if they ask how many, total, average or median.
+- "zoom": go to a street address or a town. Fill address (house number and street) and/or town.
+- "layers": show or hide map layers only. Use layersOn / layersOff.
+- "basemap": change the background map. basemap = id; compare = a second id when they want to compare or swipe two maps.
+- "tab": open a tab for the selected parcel: tab = one of ${TABS.join(", ")} ("assessment"/"value" -> values, "recent sales" -> sales, "comparables" -> comps, "flood"/"wetlands"/"zoning of this" -> planning).
+- "parcel": a question about the selected / this property (its value, owner, size, sales, comps, flood zone, wetlands, zoning shown for it).
+- "help": how to use the map (print, measure, markup, share, export, filters, layers ...).
+- "other": anything else, including zoning law, setbacks, permits, legal or tax advice, or questions unrelated to these parcels.
+Layers and basemap may also be set alongside another intent, e.g. "show flood zones and zoom to Preston" -> intent "zoom", town "Preston", layersOn ["nfhl"].
+Layer ids: ${Object.entries(LAYERS).map(([k, v]) => k + " (" + v + ")").join(", ")}.
+Basemap ids: ${Object.entries(BASEMAPS).map(([k, v]) => k + " (" + v + ")").join(", ")}.
+Filter fields (leave out anything not asked for):
+- town: one of ${TOWNS.join(", ")}. Villages map to towns: Mystic, Noank, Old Mystic -> Groton; Pawcatuck -> Stonington; Niantic, Flanders -> East Lyme; Gales Ferry -> Ledyard; Uncasville, Oakdale -> Montville; Quaker Hill -> Waterford; Jewett City -> Griswold; Taftville, Yantic -> Norwich; Willimantic -> Windham; Baltic, Versailles -> Sprague; Fitchville -> Bozrah.
+- street, owner (name or part of one), zone (district code only if named, e.g. "R-40"), neighborhood.
+- type: exactly one of ${TYPES.join(", ")}. land/empty lot -> Vacant; house/home/single family -> Single; duplex -> Two Fam; apartment building -> Apart; business/retail/office -> Comm; warehouse/factory -> Indust; town-owned/tax exempt/church -> Exempt.
+- assessedMin/assessedMax: assessed value, dollars. saleMin/saleMax: last sale price, dollars (when about what it sold for). Plain numbers: 1.2 million -> 1200000, 300k -> 300000.
+- acresMin/acresMax: lot size in acres.
+- saleYearMin/saleYearMax: year of the last sale ("sold since 2020" -> saleYearMin 2020; "in 2022" -> both 2022).
+- builtMin/builtMax: year built. livingMin/livingMax: living area in square feet. bedsMin: at least this many bedrooms.
+- notApplied: a few words naming any condition these fields cannot express (e.g. distance to a road, waterfront, school district). Empty if none.
+Examples:
+"vacant lots over 2 acres in Gales Ferry under 150k" -> {"intent":"search","town":"Ledyard","type":"Vacant","acresMin":2,"assessedMax":150000}
+"how many homes in Niantic sold over $500k since 2020" -> {"intent":"search","town":"East Lyme","type":"Single","saleMin":500000,"saleYearMin":2020,"summary":true}
+"zoom to 12 Main St Norwich" -> {"intent":"zoom","address":"12 Main St","town":"Norwich"}
+"turn on wetlands and flood zones" -> {"intent":"layers","layersOn":["ctWetlands","nfhl"]}
+"compare 2023 aerials with 1934" -> {"intent":"basemap","basemap":"ct-2023","compare":"ct-1934"}
+"is this lot in a flood zone?" -> {"intent":"parcel"}
+"how do I print with a legend" -> {"intent":"help"}
+"what's the setback in R-40?" -> {"intent":"other"}`;
 
-const SYSTEM = `You turn a question about land parcels in southeastern Connecticut into search filters. Reply with JSON only.
-Use only these fields, and leave out any field the question does not ask for:
-- town: one of ${TOWNS.join(", ")}. Villages map to their town: Mystic, Noank, Old Mystic -> Groton (Mystic east of the river is Stonington); Pawcatuck -> Stonington; Niantic, Flanders -> East Lyme; Gales Ferry -> Ledyard; Uncasville, Oakdale -> Montville; Quaker Hill -> Waterford; Jewett City -> Griswold; Taftville, Yantic -> Norwich; Willimantic -> Windham; Baltic, Versailles -> Sprague; Fitchville -> Bozrah.
-- street: a street name, e.g. "Main St".
-- owner: an owner name or part of one, e.g. "City of Norwich", "Smith".
-- zone: a zoning district code only if one is named, e.g. "R-40", "GC".
-- neighborhood: only if the question names an assessor neighborhood.
-- type: the property use, exactly one of ${TYPES.join(", ")}. "land"/"empty lot"/"undeveloped" -> Vacant; "house"/"home"/"single family" -> Single; "duplex" -> Two Fam; "apartment building" -> Apart; "business"/"retail"/"office" -> Comm; "warehouse"/"factory" -> Indust; "town-owned"/"tax exempt"/"church" -> Exempt.
-- assessedMin, assessedMax: assessed value in dollars (plain number: 1.2 million -> 1200000, 300k -> 300000).
-- acresMin, acresMax: lot size in acres. "big"/"large" without a number: leave out.
-- saleMin, saleMax: last sale price in dollars. Use these instead of assessed when the question is about what something sold for.
-- notApplied: a few words naming any part of the question these fields cannot express (for example sale dates, year built, distance to a road, flood zones). Empty if everything fits.
-Example: "vacant lots over 2 acres in Gales Ferry under 150k" -> {"town":"Ledyard","type":"Vacant","acresMin":2,"assessedMax":150000}
-Example: "homes in Niantic that sold for more than $500,000 since 2020" -> {"town":"East Lyme","type":"Single","saleMin":500000,"notApplied":"sale date since 2020"}`;
+const HELP = `SECOG Parcel Viewer help (answer from this only).
+Selecting: click a parcel on the map; Ctrl/Shift-click adds more; the Lasso tool draws around several. The parcel panel (sidecar) opens with tabs: Property (owner, address, links to the assessor card), Values (assessment), Sales (recent qualified sales nearby; radius, months, same-type options; CSV export), Comps (ranked comparable sales and an indicated value range), Stormwater (rooftop and impervious estimates), Planning (zoning, flood zone, wetlands and other overlays, town zoning regulation links). On a phone the panel can expand with the up arrow and scrolls.
+Search window: find a parcel by parcel ID or address, or an owner by name.
+Filters: town, street, owner, zoning (a town's zoning-map districts appear as a list once a town is chosen), neighborhood, property type, assessed value, acres, last sale price, last sale year, year built, living area, bedrooms. Apply filters shows matches on the map and in Results; Reset clears them.
+Ask bar: type or speak (microphone button) a request in plain English; it fills the filters, moves the map, turns layers on, changes the basemap, opens tabs or answers questions about the selected parcel.
+Results: list and table of matches; sort; export CSV; click a row to zoom.
+Layers window: turn overlay layers on/off, set transparency, reorder; Add data takes a map service URL.
+Basemap window: streets, satellite, topographic, light gray, CT aerials by year (2023, 2019, 2016, 2012, 1934), lidar shaded relief or hillshade. Compare (swipe): pick a second basemap and press Swipe; drag the divider; Stop swipe ends it.
+Measure: distance and area tools, plus COGO bearing-and-distance traverse.
+Markup: point, line, polygon, arrow, rectangle, circle, text, Distance (labeled length), Area + size, Leader label, Move / rotate label, preset colors or More. While drawing a line or shape, type a length and press Enter to place the next point toward the cursor; hold Shift to square it to the last segment; Enter again or double-click finishes; Backspace undoes a point. "Type exact distances" builds lines from lengths and bearings. Markups snap to parcel lines and corners (hold Ctrl to pause). Undo, Clear all, Done drawing. Tool windows can be minimized with the – button.
+Print / export: the Print window shows a frame on the map; choose page size and orientation, title, legend and scale; export PDF, PNG or JPG, or print. Markups are included.
+Share: the Share button copies a link with the current view, basemap, selected parcel and markups.
+Table view: opens a full table of results.`;
 
-// best-effort per-visitor limit (per Worker instance): enough to stop one page from draining the daily free AI allowance
+// best-effort per-visitor limit (per Worker instance) so one page can't drain the daily free AI allowance
 const hits = new Map();
 function limited(ip) {
   const now = Date.now(), h = hits.get(ip) || { n: 0, t: now };
   if (now - h.t > 60000) { h.n = 0; h.t = now; }
   h.n++; hits.set(ip, h);
   if (hits.size > 5000) hits.clear();
-  return h.n > 15;
+  return h.n > 20;
 }
 
 // keep only fields we understand, with sane types and values
 export function clean(raw) {
   const out = {};
   if (!raw || typeof raw !== "object") return out;
-  const town = TOWNS.find((t) => t.toLowerCase() === String(raw.town || "").trim().toLowerCase());
-  if (town) out.town = town;
-  const type = TYPES.find((t) => t.toLowerCase() === String(raw.type || "").trim().toLowerCase());
-  if (type) out.type = type;
-  for (const k of TEXT) { const v = String(raw[k] == null ? "" : raw[k]).replace(/[^\w\s.,&'\/-]/g, "").trim().slice(0, 60); if (v) out[k] = v; }
-  for (const k of NUMS) { const v = Number(raw[k]); if (Number.isFinite(v) && v > 0 && v < 1e10) out[k] = v; }
-  for (const p of ["assessed", "acres", "sale"]) if (out[p + "Min"] != null && out[p + "Max"] != null && out[p + "Min"] > out[p + "Max"]) delete out[p + "Max"];
+  const pick = (list, v) => list.find((t) => t.toLowerCase() === String(v || "").trim().toLowerCase());
+  const intent = pick(INTENTS, raw.intent); if (intent) out.intent = intent;
+  const town = pick(TOWNS, raw.town); if (town) out.town = town;
+  const type = pick(TYPES, raw.type); if (type) out.type = type;
+  const tab = pick(TABS, raw.tab); if (tab) out.tab = tab;
+  for (const k of ["basemap", "compare"]) { const b = pick(Object.keys(BASEMAPS), raw[k]); if (b) out[k] = b; }
+  for (const k of ["layersOn", "layersOff"]) {
+    const v = (Array.isArray(raw[k]) ? raw[k] : []).map((x) => pick(Object.keys(LAYERS), x)).filter(Boolean);
+    if (v.length) out[k] = [...new Set(v)];
+  }
+  for (const [k, max] of Object.entries(TEXT)) { const v = String(raw[k] == null ? "" : raw[k]).replace(/[^\w\s.,&'\/#-]/g, "").trim().slice(0, max); if (v) out[k] = v; }
+  for (const [k, [lo, hi]] of Object.entries(NUMS)) { const v = Number(raw[k]); if (Number.isFinite(v) && v >= lo && v <= hi) out[k] = v; }
+  for (const p of ["assessed", "acres", "sale", "saleYear", "built", "living"]) if (out[p + "Min"] != null && out[p + "Max"] != null && out[p + "Min"] > out[p + "Max"]) delete out[p + "Max"];
+  if (raw.summary === true) out.summary = true;
   const na = String(raw.notApplied || "").trim().slice(0, 120);
   if (na && !/^(none|n\/a|nothing|-)$/i.test(na)) out.notApplied = na;
   return out;
 }
 
+async function readBody(request) { try { return await request.json(); } catch (e) { return {}; } }
+
 async function ask(request, env) {
-  if (request.method !== "POST") return Response.json({ error: "POST only" }, { status: 405 });
-  if (limited(request.headers.get("cf-connecting-ip") || "?")) return Response.json({ error: "busy" }, { status: 429 });
-  let q = "";
-  try { q = String((await request.json()).q || "").trim(); } catch (e) { /* bad body */ }
+  const q = String((await readBody(request)).q || "").trim();
   if (!q || q.length > 300) return Response.json({ error: "question must be 1-300 characters" }, { status: 400 });
-  try {
-    const r = await env.AI.run(MODEL, {
-      messages: [{ role: "system", content: SYSTEM }, { role: "user", content: q }],
-      response_format: { type: "json_schema", json_schema: SCHEMA },
-      max_tokens: 250, temperature: 0
-    });
-    let out = r && r.response;
-    if (typeof out === "string") { const m = out.match(/\{[\s\S]*\}/); out = m ? JSON.parse(m[0]) : {}; }
-    return Response.json({ fields: clean(out) });
-  } catch (e) {
-    return Response.json({ error: "ai unavailable" }, { status: 503 });
-  }
+  const r = await env.AI.run(MODEL, {
+    messages: [{ role: "system", content: SYSTEM }, { role: "user", content: q }],
+    response_format: { type: "json_schema", json_schema: SCHEMA }, max_tokens: 300, temperature: 0
+  });
+  let out = r && r.response;
+  if (typeof out === "string") { const m = out.match(/\{[\s\S]*\}/); out = m ? JSON.parse(m[0]) : {}; }
+  return Response.json({ fields: clean(out) });
+}
+
+async function explain(request, env) {
+  const b = await readBody(request), q = String(b.q || "").trim(), mode = b.mode === "help" ? "help" : "parcel";
+  const context = mode === "help" ? HELP : String(b.context || "").slice(0, 6000);
+  if (!q || q.length > 300 || (mode === "parcel" && !context.trim())) return Response.json({ error: "bad request" }, { status: 400 });
+  const rules = mode === "help"
+    ? "Answer how to do it in this map, in at most 6 short steps or sentences, using only the help text. If the help text doesn't cover it, say so."
+    : "Answer using only the parcel data below, in at most 120 words. Say which tab each fact is from, in brackets, e.g. [Values]. " +
+      "If the answer isn't in the data, say it isn't shown here. Do not state zoning rules, setbacks, allowed uses, permits, legal or tax advice " +
+      "beyond what the data says; for those, point to the town's zoning regulations link on the Planning tab. Values and comps are screening figures, not appraisals.";
+  const r = await env.AI.run(MODEL, {
+    messages: [{ role: "system", content: rules + "\n\n" + (mode === "help" ? "HELP TEXT:\n" : "PARCEL DATA:\n") + context }, { role: "user", content: q }],
+    max_tokens: 350, temperature: 0.2
+  });
+  const answer = String((r && r.response) || "").trim().slice(0, 2000);
+  return answer ? Response.json({ answer }) : Response.json({ error: "no answer" }, { status: 502 });
 }
 
 export default {
   async fetch(request, env) {
-    if (new URL(request.url).pathname === "/api/ask") return ask(request, env);
-    return env.ASSETS.fetch(request);
+    const path = new URL(request.url).pathname;
+    if (path !== "/api/ask" && path !== "/api/explain") return env.ASSETS.fetch(request);
+    if (request.method !== "POST") return Response.json({ error: "POST only" }, { status: 405 });
+    if (limited(request.headers.get("cf-connecting-ip") || "?")) return Response.json({ error: "busy" }, { status: 429 });
+    try { return await (path === "/api/ask" ? ask(request, env) : explain(request, env)); }
+    catch (e) { return Response.json({ error: "ai unavailable" }, { status: 503 }); }
   }
 };
