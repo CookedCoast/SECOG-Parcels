@@ -933,7 +933,7 @@
     <div class="tool-section">
       <h2>Markup</h2>
       <p class="hint">Draw on the map. Markups are included in the share link.</p>
-      <label class="tgl"><input type="checkbox" id="mkSnap" checked> Snap to parcel lines and corners</label>
+      <label class="tgl"><input type="checkbox" id="mkSnap" checked> Snap to parcels and markups</label>
       <p class="hint">Drawing a line or shape: type a <b>length</b> and press <b>Enter</b> to place the next point toward the cursor. Hold <b>Shift</b> to square it to the last segment. <b>Enter</b> again finishes. Hold <b>Ctrl</b> to pause snapping.</p>
       <div class="mkHead">Color</div>
       <div class="mkSwatches"><button type="button" class="mkSw on" data-c="#e03131" title="Red" aria-label="Red" style="background:#e03131"></button><button type="button" class="mkSw" data-c="#f08c00" title="Orange" aria-label="Orange" style="background:#f08c00"></button><button type="button" class="mkSw" data-c="#fcc419" title="Yellow" aria-label="Yellow" style="background:#fcc419"></button><button type="button" class="mkSw" data-c="#2f9e44" title="Green" aria-label="Green" style="background:#2f9e44"></button><button type="button" class="mkSw" data-c="#0c8599" title="Teal" aria-label="Teal" style="background:#0c8599"></button><button type="button" class="mkSw" data-c="#1971c2" title="Blue" aria-label="Blue" style="background:#1971c2"></button><button type="button" class="mkSw" data-c="#7048e8" title="Purple" aria-label="Purple" style="background:#7048e8"></button><button type="button" class="mkSw" data-c="#0a2a66" title="Navy" aria-label="Navy" style="background:#0a2a66"></button><button type="button" class="mkSw" data-c="#212529" title="Black" aria-label="Black" style="background:#212529"></button><label class="mkMore" title="More colors">More… <input id="mkColor" type="color" value="#e03131" aria-label="Custom color" /></label></div>
@@ -4652,7 +4652,7 @@ const LCC = (function () {
   map.add(markupLayer);
   const mkSvm = new SketchViewModel({ view: view, layer: markupLayer, updateOnGraphicClick: false,
     // snap to parcel lines/corners, and to right angles and parallels within the shape being drawn ("self" snapping)
-    snappingOptions: { enabled: true, selfEnabled: true, featureEnabled: true, featureSources: [{ layer: parcelLayer, enabled: true }] },
+    snappingOptions: { enabled: true, selfEnabled: true, featureEnabled: true, featureSources: [{ layer: parcelLayer, enabled: true }, { layer: markupLayer, enabled: true }] },
     tooltipOptions: { enabled: true, inputEnabled: true }, // Tab while drawing to type a distance and angle
     labelOptions: { enabled: true } // live segment lengths while drawing
   });
@@ -4798,12 +4798,35 @@ const LCC = (function () {
   // ---- line tools (Line, Arrow, Distance, Leader, Polygon, Area + size) use our own builder, so a typed distance can place
   // the next point toward the cursor. Clicks come from a snapped point sketch; typed lengths come from the keyboard or the form.
   const LINE_KINDS = ["polyline", "arrow", "dim", "leader", "polygon", "measarea"];
-  const draftLayer = new GraphicsLayer({ title: "Markup draft", listMode: "hide" });
-  map.add(draftLayer);
-  var mkTPts = [], ddeBuf = "", ddeCursor = null, ddeScreen = null, ddeShift = false, ddeLastClick = null; // mkTPts: [lon, lat] vertices
+  const draftLayer = new GraphicsLayer({ title: "Markup draft", listMode: "hide" });     // placed points + segments: snappable
+  const draftLiveLayer = new GraphicsLayer({ title: "Markup preview", listMode: "hide" }); // the line to the cursor: not snappable
+  map.add(draftLayer); map.add(draftLiveLayer);
+  mkSvm.snappingOptions.featureSources = [{ layer: parcelLayer, enabled: true }, { layer: markupLayer, enabled: true }, { layer: draftLayer, enabled: true }];
+  var mkTPts = [], ddeBuf = "", ddeCursor = null, ddeScreen = null, ddeShift = false; // mkTPts: [lon, lat] vertices
   const isLineTool = function () { return markupActive && LINE_KINDS.indexOf(mkTool) >= 0; };
   const isClosed = function () { return mkTool === "polygon" || mkTool === "measarea"; };
   const toWM = function (p) { const R = 6378137; return [p[0] * Math.PI / 180 * R, Math.log(Math.tan(Math.PI / 4 + p[1] * Math.PI / 360)) * R]; };
+  // Node snapping for the line builder: corners of existing markups and the points already placed on this line
+  const fromWM = function (x, y) { const R = 6378137; return [x / R * 180 / Math.PI, (2 * Math.atan(Math.exp(y / R)) - Math.PI / 2) * 180 / Math.PI]; };
+  const SNAP_PX = 10;
+  let ddeSnapped = false;
+  function mkSnapNode(lon, lat) { // nearest node within SNAP_PX of [lon, lat], or null
+    if (!mk("mkSnap").checked) return null;
+    const sr = view.spatialReference, at = toWM([lon, lat]), here = view.toScreen({ type: "point", x: at[0], y: at[1], spatialReference: sr });
+    const nodes = mkTPts.map(toWM);
+    markupLayer.graphics.forEach(function (g) {
+      if (g.attributes && g.attributes.aux) return;
+      const geo = g.geometry; if (!geo) return;
+      if (geo.type === "point") nodes.push([geo.x, geo.y]);
+      (geo.paths || geo.rings || []).forEach(function (part) { part.forEach(function (v) { nodes.push(v); }); });
+    });
+    let best = null, bestD = SNAP_PX;
+    nodes.forEach(function (v) {
+      const p = view.toScreen({ type: "point", x: v[0], y: v[1], spatialReference: sr }); if (!p) return;
+      const d = Math.hypot(p.x - here.x, p.y - here.y); if (d <= bestD) { bestD = d; best = v; }
+    });
+    return best ? fromWM(best[0], best[1]) : null;
+  }
   function ddeAz() { // last point toward the cursor; Shift squares it to the previous segment (or to N/E/S/W for the first)
     const n = mkTPts.length, last = mkTPts[n - 1];
     let az = distBearing(last, ddeCursor).az;
@@ -4816,11 +4839,11 @@ const LCC = (function () {
     return { pt: destPoint(last, ddeAz(), m), m: m };
   }
   function mkTDraw() {
-    draftLayer.removeAll();
+    draftLayer.removeAll(); draftLiveLayer.removeAll();
     const box = mk("ddeBox");
     if (!mkTPts.length) { mk("mkTOut").textContent = ""; box.style.display = "none"; return; }
-    const sr = { wkid: 102100 }, col = mk("mkColor").value, wm = mkTPts.map(toWM), line = function (pts, w) {
-      draftLayer.add(new Graphic({ geometry: { type: "polyline", paths: [pts], spatialReference: sr }, symbol: { type: "simple-line", color: col, width: w, style: "dash" } }));
+    const sr = { wkid: 102100 }, col = mk("mkColor").value, wm = mkTPts.map(toWM), line = function (pts, w, live) {
+      (live ? draftLiveLayer : draftLayer).add(new Graphic({ geometry: { type: "polyline", paths: [pts], spatialReference: sr }, symbol: { type: "simple-line", color: col, width: w, style: "dash" } }));
     };
     if (wm.length > 1) line(wm, 2);
     wm.forEach(function (q, i) { draftLayer.add(new Graphic({ geometry: { type: "point", x: q[0], y: q[1], spatialReference: sr }, symbol: { type: "simple-marker", size: i ? 6 : 9, color: col, outline: { color: "#fff", width: 1.5 } } })); });
@@ -4829,39 +4852,59 @@ const LCC = (function () {
       (mkTPts.length - 1) + " segment" + (mkTPts.length > 2 ? "s" : "") + ", " + fmtLen(tot / 0.3048) + " total. Add more or Finish.";
     if (!(isLineTool() && ddeCursor && ddeScreen)) { box.style.display = "none"; return; }
     const nx = ddePreviewEnd(), e = toWM(nx.pt);
-    line([wm[wm.length - 1], e], 1.5);
-    if (isClosed() && wm.length > 1) line([e, wm[0]], 1);
+    line([wm[wm.length - 1], e], 1.5, true);
+    if (ddeSnapped && !ddeBuf) draftLiveLayer.add(new Graphic({ geometry: { type: "point", x: e[0], y: e[1], spatialReference: sr },
+      symbol: { type: "simple-marker", size: 16, color: [0, 0, 0, 0], outline: { color: col, width: 2 } } })); // snapped-to-node ring
+    if (isClosed() && wm.length > 1) line([e, wm[0]], 1, true);
     const u = mk("mkTUnit").value, shown = ddeBuf ? ddeBuf + "▏" : (u === "ft" ? nx.m / 0.3048 : nx.m).toFixed(1);
     box.innerHTML = "<b" + (ddeBuf ? ' class="typed"' : "") + ">" + shown + " " + u + "</b>" + (ddeShift ? " · squared" : "") +
       "<span>" + (ddeBuf ? "Enter places the point" : "Type a length, then Enter") + " · Shift squares · Enter on empty finishes · Backspace undoes</span>";
+    if (ddeSnapped && !ddeBuf) box.innerHTML = box.innerHTML.replace("</b>", "</b> · on a point");
     box.style.left = Math.min(ddeScreen.x + 18, view.width - 250) + "px"; box.style.top = Math.min(ddeScreen.y + 18, view.height - 70) + "px";
     box.style.display = "block";
   }
   function ddeAdd() { // place the point the preview shows, then clear the typed length
-    if (parseFloat(ddeBuf) > 0 && ddeCursor && mkTPts.length) mkTPts.push(ddePreviewEnd().pt);
+    if (parseFloat(ddeBuf) > 0 && ddeCursor && mkTPts.length) { const q = ddePreviewEnd().pt; q.typed = true; mkTPts.push(q); }
     ddeBuf = "";
   }
   function mkTFinish() {
     const kind = LINE_KINDS.indexOf(mkTool) >= 0 ? mkTool : "dim", closed = kind === "polygon" || kind === "measarea", t = mk("mkText").value.trim();
     if (mkTPts.length < (closed ? 3 : 2)) { mk("mkTOut").textContent = closed ? "Add at least 3 points first." : "Add at least one segment first."; return; }
-    if (kind === "leader" && !t) { mk("mkTOut").textContent = "Enter the label text first."; mk("mkStatus").textContent = "Enter the label text first."; return; }
+    if (kind === "leader" && !t) { mk("mkTOut").textContent = mk("mkStatus").textContent = "Type the label text, then press Enter to finish."; mk("mkText").focus(); return; }
     const wm = mkTPts.map(toWM), sr = { wkid: 102100 };
     mkAdd(geometryJsonUtils.fromJSON(closed ? { rings: [wm.concat([wm[0]])], spatialReference: sr } : { paths: [wm], spatialReference: sr }), kind, mk("mkColor").value, kind === "leader" ? t : "");
     mkTPts = []; ddeBuf = ""; mkTDraw(); mk("mkTOut").textContent = "Added.";
   }
-  // a snapped click from the point sketch: add a vertex, or finish on a double-click
+  // a snapped click from the point sketch adds a vertex
+  let ddeIgnoreUntil = 0; // the second click of a finishing double-click must not start a new line
   function ddeClick(pt) {
-    const sp = view.toScreen(pt), now = Date.now(), dbl = mkTPts.length > 0 && ddeLastClick && now - ddeLastClick.t < 450 && Math.hypot(sp.x - ddeLastClick.x, sp.y - ddeLastClick.y) < 6;
-    ddeLastClick = dbl ? null : { x: sp.x, y: sp.y, t: now };
-    if (dbl) { mkTFinish(); return; }
-    let q = [pt.longitude, pt.latitude];
-    if (ddeShift && mkTPts.length) { ddeCursor = q; q = destPoint(mkTPts[mkTPts.length - 1], ddeAz(), distBearing(mkTPts[mkTPts.length - 1], q).d); }
-    mkTPts.push(q); mkTDraw();
+    if (Date.now() < ddeIgnoreUntil) return;
+    const node = mkSnapNode(pt.longitude, pt.latitude);
+    let q = node || [pt.longitude, pt.latitude];
+    if (!node && ddeShift && mkTPts.length) { ddeCursor = q; q = destPoint(mkTPts[mkTPts.length - 1], ddeAz(), distBearing(mkTPts[mkTPts.length - 1], q).d); }
+    q.clickT = Date.now(); mkTPts.push(q); mkTDraw();
   }
+  // Double-click finishes. Its clicks already added points: drop them, then end at the double-click spot,
+  // unless the line's last point was typed (then it ends there, as typed). The map doesn't zoom.
+  // The browser's own dblclick: the drawing tool swallows the map's double-click event.
+  view.container.addEventListener("dblclick", function (e) {
+    if (!markupActive || !isLineTool() || !mkTPts.length) return;
+    e.preventDefault(); e.stopPropagation();
+    const now = Date.now(); let spot = null;
+    while (mkTPts.length > 1 && mkTPts[mkTPts.length - 1].clickT > now - 700) spot = mkTPts.pop();
+    if (!mkTPts[mkTPts.length - 1].typed && !spot) {
+      const r = view.container.getBoundingClientRect(), mp = view.toMap({ x: e.clientX - r.left, y: e.clientY - r.top });
+      if (mp) spot = [mp.longitude, mp.latitude];
+    }
+    if (!mkTPts[mkTPts.length - 1].typed && spot) mkTPts.push(spot);
+    ddeIgnoreUntil = now + 500;
+    mkTFinish();
+  }, true);
   view.on("pointer-move", function (e) {
     if (!isLineTool() || !mkTPts.length) return;
     const mp = view.toMap({ x: e.x, y: e.y }); if (!mp) return;
-    ddeCursor = [mp.longitude, mp.latitude]; ddeScreen = { x: e.x, y: e.y }; ddeShift = !!(e.native && e.native.shiftKey);
+    const node = mkSnapNode(mp.longitude, mp.latitude); ddeSnapped = !!node;
+    ddeCursor = node || [mp.longitude, mp.latitude]; ddeScreen = { x: e.x, y: e.y }; ddeShift = !!(e.native && e.native.shiftKey);
     mkTDraw();
   });
   view.on("pointer-leave", function () { mk("ddeBox").style.display = "none"; });
@@ -4900,7 +4943,7 @@ const LCC = (function () {
       if (!isFinite(deg)) { mk("mkTOut").textContent = "Enter the turn angle in degrees."; return; }
       az = ((distBearing(mkTPts[n - 2], mkTPts[n - 1]).az + deg) % 360 + 360) % 360;
     }
-    mkTPts.push(destPoint(mkTPts[n - 1], az, len * M_PER[mk("mkTUnit").value]));
+    const q = destPoint(mkTPts[n - 1], az, len * M_PER[mk("mkTUnit").value]); q.typed = true; mkTPts.push(q);
     mkTDraw();
   }
   mk("mkTAdd").addEventListener("click", function () { mkTAdd(null); });
@@ -4910,6 +4953,7 @@ const LCC = (function () {
   mk("mkTDir").addEventListener("keydown", function (e) { if (e.key === "Enter") mkTAdd(null); });
   mk("mkTBack").addEventListener("click", function () { mkTPts.pop(); mkTDraw(); });
   mk("mkTDone").addEventListener("click", mkTFinish);
+  mk("mkText").addEventListener("keydown", function (e) { if (e.key === "Enter" && isLineTool() && mkTPts.length > 1) { e.preventDefault(); mkTFinish(); } });
 
   // share link: view, basemap, selected parcel and markups packed into the URL hash
   const b64 = function (s) { return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
