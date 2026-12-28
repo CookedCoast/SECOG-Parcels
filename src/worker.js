@@ -4,10 +4,9 @@
 //   POST /api/explain {q, mode, context}  -> {answer}: short plain-English answer from the selected parcel's data the page
 //                                            sends (mode "parcel") or from the built-in help guide (mode "help").
 // Every other path is served from the static assets as before.
+// Towns, villages and names come from region.json (the same file the page reads), fetched from the assets once per instance.
 
 const MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
-const TOWNS = ["Bozrah", "Colchester", "East Lyme", "Franklin", "Griswold", "Groton", "Lebanon", "Ledyard", "Lisbon", "Montville",
-  "New London", "North Stonington", "Norwich", "Preston", "Salem", "Sprague", "Stonington", "Waterford", "Windham"];
 const TYPES = ["Vacant", "Resid", "Single", "Two Fam", "Three Fam", "Apart", "Condo", "Comm", "Indust", "Farm", "Exempt"];
 const INTENTS = ["search", "zoom", "layers", "basemap", "tab", "parcel", "help", "other"];
 const LAYERS = { parcels: "parcel lines", zoning: "zoning districts", buildings: "building footprints", towns: "town boundaries",
@@ -26,7 +25,14 @@ const SCHEMA = { type: "object", properties: Object.assign({ intent: S, town: S,
   layersOn: A, layersOff: A, summary: { type: "boolean" } },
   Object.fromEntries(Object.keys(TEXT).map((k) => [k, S])), Object.fromEntries(Object.keys(NUMS).map((k) => [k, N]))) };
 
-const SYSTEM = `You read requests typed into a parcel map of southeastern Connecticut and reply with JSON only.
+// The prompt, built from the region: towns and villages to recognize; examples use the region's own place names.
+function systemPrompt(R) {
+  const T = R.towns, t = (i) => T[i % T.length];
+  const villages = Object.entries(R.villages || {});
+  const byTown = {}; for (const [v, town] of villages) (byTown[town] = byTown[town] || []).push(v);
+  const vText = villages.length ? " Villages map to towns: " + Object.entries(byTown).map(([town, vs]) => vs.join(", ") + " -> " + town).join("; ") : "";
+  const [v0, v0town] = villages[0] || [t(0), t(0)], [v1, v1town] = villages[1] || [t(1), t(1)];
+  return `You read requests typed into a parcel map of ${R.regionLabel} and reply with JSON only.
 Pick intent:
 - "search": find parcels matching conditions. Fill the filter fields below. Set summary true if they ask how many, total, average or median.
 - "zoom": go to a street address or a town. Fill address (house number and street) and/or town.
@@ -40,7 +46,7 @@ Layers and basemap may also be set alongside another intent, e.g. "show flood zo
 Layer ids: ${Object.entries(LAYERS).map(([k, v]) => k + " (" + v + ")").join(", ")}.
 Basemap ids: ${Object.entries(BASEMAPS).map(([k, v]) => k + " (" + v + ")").join(", ")}.
 Filter fields (leave out anything not asked for):
-- town: one of ${TOWNS.join(", ")}. Villages map to towns: Mystic, Noank, Old Mystic -> Groton; Pawcatuck -> Stonington; Niantic, Flanders -> East Lyme; Gales Ferry -> Ledyard; Uncasville, Oakdale -> Montville; Quaker Hill -> Waterford; Jewett City -> Griswold; Taftville, Yantic -> Norwich; Willimantic -> Windham; Baltic, Versailles -> Sprague; Fitchville -> Bozrah.
+- town: one of ${T.join(", ")}.${vText}.
 - street, owner (name or part of one), zone (district code only if named, e.g. "R-40"), neighborhood.
 - type: exactly one of ${TYPES.join(", ")}. land/empty lot -> Vacant; house/home/single family -> Single; duplex -> Two Fam; apartment building -> Apart; business/retail/office -> Comm; warehouse/factory -> Indust; town-owned/tax exempt/church -> Exempt.
 - assessedMin/assessedMax: assessed value, dollars. saleMin/saleMax: last sale price, dollars (when about what it sold for). Plain numbers: 1.2 million -> 1200000, 300k -> 300000.
@@ -49,16 +55,17 @@ Filter fields (leave out anything not asked for):
 - builtMin/builtMax: year built. livingMin/livingMax: living area in square feet. bedsMin: at least this many bedrooms.
 - notApplied: a few words naming any condition these fields cannot express (e.g. distance to a road, waterfront, school district). Empty if none.
 Examples:
-"vacant lots over 2 acres in Gales Ferry under 150k" -> {"intent":"search","town":"Ledyard","type":"Vacant","acresMin":2,"assessedMax":150000}
-"how many homes in Niantic sold over $500k since 2020" -> {"intent":"search","town":"East Lyme","type":"Single","saleMin":500000,"saleYearMin":2020,"summary":true}
-"zoom to 12 Main St Norwich" -> {"intent":"zoom","address":"12 Main St","town":"Norwich"}
+"vacant lots over 2 acres in ${v0} under 150k" -> {"intent":"search","town":"${v0town}","type":"Vacant","acresMin":2,"assessedMax":150000}
+"how many homes in ${v1} sold over $500k since 2020" -> {"intent":"search","town":"${v1town}","type":"Single","saleMin":500000,"saleYearMin":2020,"summary":true}
+"zoom to 12 Main St ${t(2)}" -> {"intent":"zoom","address":"12 Main St","town":"${t(2)}"}
 "turn on wetlands and flood zones" -> {"intent":"layers","layersOn":["ctWetlands","nfhl"]}
 "compare 2023 aerials with 1934" -> {"intent":"basemap","basemap":"ct-2023","compare":"ct-1934"}
 "is this lot in a flood zone?" -> {"intent":"parcel"}
 "how do I print with a legend" -> {"intent":"help"}
 "what's the setback in R-40?" -> {"intent":"other"}`;
+}
 
-const HELP = `SECOG Parcel Viewer help (answer from this only).
+const helpText = (R) => `${R.appTitle} help (answer from this only).
 Selecting: click a parcel on the map; Ctrl/Shift-click adds more; the Lasso tool draws around several. The parcel panel (sidecar) opens with tabs: Property (owner, address, links to the assessor card), Values (assessment), Sales (qualified sales nearby with radius and months buttons; an "All nearby" view with a same-type option and CSV export, and a "Best comps" view of ranked comparable sales with an indicated value range; the indicated value also shows at the top of the tab), Stormwater (rooftop and impervious estimates), Planning (zoning, flood zone, wetlands and other overlays, town zoning regulation links). On a phone the panel can expand with the up arrow and scrolls.
 Search window: find a parcel by parcel ID or address, or an owner by name.
 Filters: town, street, owner, zoning (a town's zoning-map districts appear as a list once a town is chosen), neighborhood, property type, assessed value, acres, last sale price, last sale year, year built, living area, bedrooms. Apply filters shows matches on the map and in Results; Reset clears them.
@@ -72,6 +79,14 @@ Print / export: the Print window shows a frame on the map; choose page size and 
 Share: the Share button copies a link with the current view, basemap, selected parcel and markups.
 Table view: opens a full table of results.`;
 
+let regionP = null;
+function region(env) { // shortcut: cached for the instance's life; a region.json change takes effect as instances recycle (minutes to hours)
+  return regionP || (regionP = env.ASSETS.fetch(new Request("https://assets.local/region.json"))
+    .then((r) => { if (!r.ok) throw new Error("region.json " + r.status); return r.json(); })
+    .then((R) => ({ R, system: systemPrompt(R), help: helpText(R) }))
+    .catch((e) => { regionP = null; throw e; }));
+}
+
 // best-effort per-visitor limit (per Worker instance) so one page can't drain the daily free AI allowance
 const hits = new Map();
 function limited(ip) {
@@ -83,12 +98,12 @@ function limited(ip) {
 }
 
 // keep only fields we understand, with sane types and values
-export function clean(raw) {
+export function clean(raw, towns) {
   const out = {};
   if (!raw || typeof raw !== "object") return out;
   const pick = (list, v) => list.find((t) => t.toLowerCase() === String(v || "").trim().toLowerCase());
   const intent = pick(INTENTS, raw.intent); if (intent) out.intent = intent;
-  const town = pick(TOWNS, raw.town); if (town) out.town = town;
+  const town = pick(towns || [], raw.town); if (town) out.town = town;
   const type = pick(TYPES, raw.type); if (type) out.type = type;
   const tab = pick(TABS, raw.tab); if (tab) out.tab = tab;
   for (const k of ["basemap", "compare"]) { const b = pick(Object.keys(BASEMAPS), raw[k]); if (b) out[k] = b; }
@@ -110,18 +125,19 @@ async function readBody(request) { try { return await request.json(); } catch (e
 async function ask(request, env) {
   const q = String((await readBody(request)).q || "").trim();
   if (!q || q.length > 300) return Response.json({ error: "question must be 1-300 characters" }, { status: 400 });
+  const g = await region(env);
   const r = await env.AI.run(MODEL, {
-    messages: [{ role: "system", content: SYSTEM }, { role: "user", content: q }],
+    messages: [{ role: "system", content: g.system }, { role: "user", content: q }],
     response_format: { type: "json_schema", json_schema: SCHEMA }, max_tokens: 300, temperature: 0
   });
   let out = r && r.response;
   if (typeof out === "string") { const m = out.match(/\{[\s\S]*\}/); out = m ? JSON.parse(m[0]) : {}; }
-  return Response.json({ fields: clean(out) });
+  return Response.json({ fields: clean(out, g.R.towns) });
 }
 
 async function explain(request, env) {
   const b = await readBody(request), q = String(b.q || "").trim(), mode = b.mode === "help" ? "help" : "parcel";
-  const context = mode === "help" ? HELP : String(b.context || "").slice(0, 6000);
+  const context = mode === "help" ? (await region(env)).help : String(b.context || "").slice(0, 6000);
   if (!q || q.length > 300 || (mode === "parcel" && !context.trim())) return Response.json({ error: "bad request" }, { status: 400 });
   const rules = mode === "help"
     ? "Answer how to do it in this map, in at most 6 short steps or sentences, using only the help text. If the help text doesn't cover it, say so."

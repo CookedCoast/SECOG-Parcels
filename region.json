@@ -1,0 +1,130 @@
+{
+  "_about": "Everything specific to one region. A COG deploying its own copy edits this file and its two logo files; the page (index.html) and the Ask bar (src/worker.js) both read it. Run: node tools/check-region.mjs to test it.",
+  "appTitle": "SECOG Parcel Viewer",
+  "orgName": "Southeastern Connecticut Council of Governments",
+  "orgShort": "SECOG",
+  "siteAddress": "parcels.secogct.gov",
+  "logo": "secog-logo.svg",
+  "mark": "secog-mark.svg",
+  "regionLabel": "southeastern Connecticut",
+  "planningRegion": "Southeastern Connecticut",
+  "mapCenter": [
+    -72.05,
+    41.45
+  ],
+  "mapZoom": 11,
+  "googleMapsKey": "AIzaSyAjA4uh0NITfMDoY1Tc6xeHSEMqKZpUeM4",
+  "parcelService": "https://services6.arcgis.com/c8bwOPjaFB6olbad/arcgis/rest/services/Tax_Parcels_SECOG_WFL1/FeatureServer",
+  "parcelLayer": 1,
+  "camaTable": 4,
+  "camaRelationship": 1,
+  "mailingLayer": 2,
+  "mailingRelationship": 0,
+  "towns": [
+    "Bozrah",
+    "Colchester",
+    "East Lyme",
+    "Franklin",
+    "Griswold",
+    "Groton",
+    "Lebanon",
+    "Ledyard",
+    "Lisbon",
+    "Montville",
+    "New London",
+    "North Stonington",
+    "Norwich",
+    "Preston",
+    "Salem",
+    "Sprague",
+    "Stonington",
+    "Waterford",
+    "Windham"
+  ],
+  "villages": {
+    "Mystic": "Groton",
+    "Noank": "Groton",
+    "Old Mystic": "Groton",
+    "Pawcatuck": "Stonington",
+    "Niantic": "East Lyme",
+    "Flanders": "East Lyme",
+    "Gales Ferry": "Ledyard",
+    "Uncasville": "Montville",
+    "Oakdale": "Montville",
+    "Quaker Hill": "Waterford",
+    "Jewett City": "Griswold",
+    "Taftville": "Norwich",
+    "Yantic": "Norwich",
+    "Willimantic": "Windham",
+    "Baltic": "Sprague",
+    "Versailles": "Sprague",
+    "Fitchville": "Bozrah"
+  },
+  "zoningLayer": "https://services6.arcgis.com/c8bwOPjaFB6olbad/arcgis/rest/services/Zoning_public_0cbc5bef4b974348a124240af384c110/FeatureServer/0",
+  "zoningTownNames": {
+    "Groton": [
+      "Groton Town",
+      "Groton City"
+    ]
+  },
+  "regulatedWetlands": "https://services6.arcgis.com/c8bwOPjaFB6olbad/arcgis/rest/services/Wetlands_Regulated_WFL1/FeatureServer/0",
+  "sewerAreas": "https://services6.arcgis.com/c8bwOPjaFB6olbad/arcgis/rest/services/SewerConnectionOptions/FeatureServer/4",
+  "publicWaterAreas": "https://services6.arcgis.com/c8bwOPjaFB6olbad/arcgis/rest/services/Public_Water_Supply_Service_Area_in_Connecticut/FeatureServer/2",
+  "housingActivity": "https://services6.arcgis.com/c8bwOPjaFB6olbad/arcgis/rest/services/ConstructionActivity_view/FeatureServer/0",
+  "tipProjects": "https://services6.arcgis.com/c8bwOPjaFB6olbad/arcgis/rest/services/TIP_27_to_30_2_view/FeatureServer/1",
+  "tipLists": [
+    "https://raw.githubusercontent.com/CookedCoast/transportation/main/data/tip-2025-2028.csv",
+    "https://raw.githubusercontent.com/CookedCoast/transportation/main/data/tip-2027-2030.csv"
+  ],
+  "stormwaterLinks": [
+    {
+      "label": "Watersheds Explorer",
+      "url": "https://watersheds.secogct.gov/"
+    },
+    {
+      "label": "Stormwater Utility Guide",
+      "url": "https://storymaps.arcgis.com/stories/304c2afcdf1b43a68c978b344cf15832"
+    }
+  ],
+  "planningLinks": [
+    {
+      "label": "Transportation Projects",
+      "url": "https://transportationprojects.secogct.gov/"
+    }
+  ],
+  "askPlaceholder": "Ask anything: \"homes in Niantic that sold over $500k\"",
+  "askExamples": [
+    [
+      "Find parcels",
+      [
+        "vacant land over 10 acres in Montville",
+        "homes in Niantic that sold over $500k",
+        "homes built after 1990 with 3+ bedrooms in Ledyard",
+        "how many commercial parcels in Norwich and their total acres?"
+      ]
+    ],
+    [
+      "Move the map",
+      [
+        "zoom to 12 Main St Norwich",
+        "show flood zones and wetlands",
+        "compare 2023 aerials with 1934"
+      ]
+    ],
+    [
+      "Selected parcel",
+      [
+        "what's the zoning and flood zone here?",
+        "how does this compare to nearby sales?",
+        "open comps"
+      ]
+    ],
+    [
+      "How to",
+      [
+        "how do I measure an area?",
+        "how do I print with a legend?"
+      ]
+    ]
+  ]
+}

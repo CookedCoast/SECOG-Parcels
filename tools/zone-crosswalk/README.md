@@ -15,4 +15,4 @@ second_category, second_share, flag. Flags: `mixed` (under 80% of the code's par
 `few parcels` (under 5), `no parcels inside the zoning map`.
 
 Categories follow the Zoning layer / Housing zoning map rule, including "Single-family only".
-The zoning map names Groton as "Groton Town" and "Groton City"; both count as Groton.
+Both scripts read the services from region.json at the repository root. A town that appears on the zoning map under other names (SECOG's map names Groton as "Groton Town" and "Groton City") is matched through `zoningTownNames` there.

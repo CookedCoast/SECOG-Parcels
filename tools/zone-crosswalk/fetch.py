@@ -1,9 +1,10 @@
 # Download parcel centers, CAMA zones and zoning districts for the crosswalk.
-import json, sys, time, requests
-SVC = "https://services6.arcgis.com/c8bwOPjaFB6olbad/arcgis/rest/services/"
-PARCELS = SVC + "Tax_Parcels_SECOG_WFL1/FeatureServer/1/query"
-CAMA = SVC + "Tax_Parcels_SECOG_WFL1/FeatureServer/4/query"
-ZONING = SVC + "Zoning_public_0cbc5bef4b974348a124240af384c110/FeatureServer/0/query"
+import os, json, sys, time, requests
+R = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "region.json")))
+SVC = R["parcelService"].rstrip("/")
+PARCELS = SVC + "/%d/query" % R["parcelLayer"]
+CAMA = SVC + "/%d/query" % R["camaTable"]
+ZONING = R["zoningLayer"].rstrip("/") + "/query"
 s = requests.Session()
 def page_all(url, params, page=2000):
     out, off = [], 0
