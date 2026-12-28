@@ -1,5 +1,5 @@
 # Crosswalk: assessor (CAMA) zone code -> zoning-map district and general category, by where that code's parcels sit.
-import json, re, csv, collections
+import os, json, re, csv, collections
 from shapely.geometry import shape, Point, Polygon, MultiPolygon
 from shapely.strtree import STRtree
 
@@ -28,7 +28,8 @@ zoning = [f for f in json.load(open("data/zoning.json")) if f.get("geometry") an
 geoms = [esri_poly(f["geometry"]) for f in zoning]
 tree = STRtree(geoms)
 cats = [category(f["attributes"]) for f in zoning]
-ZTOWN = lambda t: "Groton" if (t or "").startswith("Groton") else t   # zoning map splits Groton Town / Groton City; parcels say Groton
+_ALIAS = {n: town for town, names in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "region.json"))).get("zoningTownNames", {}).items() for n in names}
+ZTOWN = lambda t: _ALIAS.get(t, t)   # zoning-map town names (e.g. "Groton City") -> the parcels' town name
 print("zoning towns:", collections.Counter(f["attributes"]["TownName"] for f in zoning))
 
 parcels = json.load(open("data/parcels.json"))

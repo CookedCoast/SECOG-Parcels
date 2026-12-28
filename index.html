@@ -887,12 +887,12 @@
      at SECOG's real logo file (or a data: URI) whenever one is available. -->
 <div id="splashScreen">
   <div class="splash-card">
-    <img class="splash-logo" src="secog-logo.svg" alt="Southeastern Connecticut Council of Governments (SECOG)">
-    <h1>SECOG Parcel Viewer</h1>
+    <img class="splash-logo" src="secog-logo.svg" data-r-src="logo" data-r-alt="orgName" alt="Southeastern Connecticut Council of Governments (SECOG)">
+    <h1 data-r="appTitle">SECOG Parcel Viewer</h1>
     <div class="splash-disclaimer">
-      <p>The information contained in this application is provided by the Southeastern
-      Connecticut Council of Governments (SECOG) for general reference purposes only.</p>
-      <p>SECOG and its member municipalities make no warranties, express or implied,
+      <p>The information contained in this application is provided by the <span data-r="orgName">Southeastern
+      Connecticut Council of Governments</span> (<span data-r="orgShort">SECOG</span>) for general reference purposes only.</p>
+      <p><span data-r="orgShort">SECOG</span> and its member municipalities make no warranties, express or implied,
       concerning the accuracy, completeness, reliability, or suitability of this data for
       any particular purpose. Parcel boundaries, ownership, and assessment information
       shown here may not reflect the most current official records.</p>
@@ -912,7 +912,7 @@
 
 <div id="appRoot">
   <div id="appHeader">
-    <div class="brand"><img class="mini-logo" src="secog-mark.svg" alt="SECOG"> SECOG Parcel Viewer <span style="font-weight:400;font-size:11px;color:#b9cde4;margin-left:6px;">parcels.secogct.gov</span></div>
+    <div class="brand"><img class="mini-logo" src="secog-mark.svg" data-r-src="mark" data-r-alt="orgShort" alt="SECOG"> <span data-r="appTitle">SECOG Parcel Viewer</span> <span style="font-weight:400;font-size:11px;color:#b9cde4;margin-left:6px;">parcels.secogct.gov</span></div>
     <div class="viewSwitch"><button id="viewMapBtn" class="active">Map</button><button id="viewTableBtn">Table</button></div>
     <div id="askWrap"><input id="askInput" type="text" placeholder='Ask anything: "homes in Niantic that sold over $500k"' autocomplete="off" maxlength="300" /><button id="askMic" class="hdrBtn" type="button" title="Speak your question" aria-label="Speak your question" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button><button id="askBtn" class="hdrBtn">Ask</button><div id="askStatus"></div><div id="askExamples" role="listbox" aria-label="Example questions" hidden></div></div>
     <div class="spacer"></div>
@@ -1020,9 +1020,9 @@
   <div id="leftPanel">
     <div class="panel-header-bar">
       <div class="panel-header-text panel-header-with-logo">
-        <img class="mini-logo" src="secog-mark.svg" alt="SECOG">
+        <img class="mini-logo" src="secog-mark.svg" data-r-src="mark" data-r-alt="orgShort" alt="SECOG">
         <div>
-          <h1>SECOG Parcel Viewer</h1>
+          <h1 data-r="appTitle">SECOG Parcel Viewer</h1>
           <p>Filter parcels, or select them on the map, to build a results list.</p>
         </div>
       </div>
@@ -1039,7 +1039,7 @@
       <div class="tool-section">
         <p class="hint">Narrow the visible parcels by any combination of fields below. Leave a field blank to ignore it.</p>
         <label for="filterTown">Town</label>
-        <select id="filterTown"><option value="">All towns</option><option value="Bozrah">Bozrah</option><option value="Colchester">Colchester</option><option value="East Lyme">East Lyme</option><option value="Franklin">Franklin</option><option value="Griswold">Griswold</option><option value="Groton">Groton</option><option value="Lebanon">Lebanon</option><option value="Ledyard">Ledyard</option><option value="Lisbon">Lisbon</option><option value="Montville">Montville</option><option value="New London">New London</option><option value="North Stonington">North Stonington</option><option value="Norwich">Norwich</option><option value="Preston">Preston</option><option value="Salem">Salem</option><option value="Sprague">Sprague</option><option value="Stonington">Stonington</option><option value="Waterford">Waterford</option><option value="Windham">Windham</option></select>
+        <select id="filterTown"><option value="">All towns</option></select>
         <label for="filterStreet">Street name contains</label>
         <input id="filterStreet" type="text" placeholder="e.g. Main St" />
         <label for="filterOwner">Owner contains</label>
@@ -1344,7 +1344,7 @@
     <h1 id="printSheetTitle">Parcel Map</h1>
     <div class="meta">
       <div id="printSheetDate"></div>
-      <div>SECOG Parcel Viewer</div>
+      <div data-r="appTitle">SECOG Parcel Viewer</div>
     </div>
   </div>
   <div class="print-map-wrap">
@@ -1356,12 +1356,20 @@
     <div id="printSheetSelection"></div>
   </div>
   <div class="print-footer">
-    <div>Prepared with the SECOG Parcel Viewer.</div>
+    <div>Prepared with the <span data-r="appTitle">SECOG Parcel Viewer</span>.</div>
     <div>For informational purposes only. Not a legal survey.</div>
   </div>
 </div>
 
 <script>
+// Region settings (region.json) load first; everything below reads REGION.
+fetch("region.json").then(function (r) { if (!r.ok) throw new Error("region.json " + r.status); return r.json(); }).then(function (REGION) {
+document.title = REGION.appTitle;
+document.querySelectorAll("[data-r]").forEach(function (el) { el.textContent = REGION[el.dataset.r]; });
+document.querySelectorAll("[data-r-src]").forEach(function (el) { el.src = REGION[el.dataset.rSrc]; el.alt = REGION[el.dataset.rAlt] || ""; });
+document.getElementById("filterTown").insertAdjacentHTML("beforeend", REGION.towns.map(function (t) {
+  return "<option>" + String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }) + "</option>"; }).join(""));
+document.getElementById("askInput").placeholder = REGION.askPlaceholder || "Ask anything";
 require([
   "esri/config",
   "esri/Map",
@@ -1400,18 +1408,18 @@ require([
   // so they fell back to the map's Web Mercator meters. US users work in feet.
   Portal.getDefault().units = "english";
 
-  // ================= CONFIG — your actual SECOG service =================
-  const SERVICE_URL = "https://services6.arcgis.com/c8bwOPjaFB6olbad/arcgis/rest/services/Tax_Parcels_SECOG_WFL1/FeatureServer";
+  // ================= CONFIG — region-specific values come from region.json; field names follow the CT OPM 7-100l parcel/CAMA schema =================
+  const SERVICE_URL = REGION.parcelService;
 
   // Google Maps JavaScript API key (restrict it to your site's URL in Google Cloud). Leave "" to just open Google Maps in a new tab.
-  const GOOGLE_MAPS_API_KEY = "AIzaSyAjA4uh0NITfMDoY1Tc6xeHSEMqKZpUeM4";
+  const GOOGLE_MAPS_API_KEY = REGION.googleMapsKey || "";
 
-  const PARCEL_LAYER_URL = SERVICE_URL + "/1"; // SECOG Current Assessed Parcels
-  const CAMA_TABLE_URL   = SERVICE_URL + "/4"; // SECOG CAMA current (related table, no geometry)
-  const CAMA_RELATIONSHIP_ID = 1;              // SECOG_Current_TaxRecords relationship (parcel -> CAMA)
+  const PARCEL_LAYER_URL = SERVICE_URL + "/" + REGION.parcelLayer; // parcel polygons
+  const CAMA_TABLE_URL   = SERVICE_URL + "/" + REGION.camaTable;   // CAMA (related table, no geometry)
+  const CAMA_RELATIONSHIP_ID = REGION.camaRelationship;           // parcel -> CAMA relationship
 
-  const MAILING_LAYER_URL = SERVICE_URL + "/2"; // SECOG Mailing Addresses (fallback when CAMA mailing_address is blank)
-  const MAILING_RELATIONSHIP_ID = 0;            // SECOG_Mailing_List relationship (parcel -> Mailing Addresses)
+  const MAILING_LAYER_URL = SERVICE_URL + "/" + REGION.mailingLayer; // mailing addresses (fallback when CAMA mailing_address is blank)
+  const MAILING_RELATIONSHIP_ID = REGION.mailingRelationship;        // parcel -> mailing addresses relationship
   const MAILING_HIDE_FIELDS = ["OBJECTID", "GlobalID", "Shape", "Shape__Area", "Shape__Length"];
 
   // Parcel layer fields
@@ -1463,7 +1471,7 @@ require([
     },
     {
       key: "regulatedWetlands", title: "Wetlands Regulated",
-      url: "https://services6.arcgis.com/c8bwOPjaFB6olbad/arcgis/rest/services/Wetlands_Regulated_WFL1/FeatureServer/0",
+      url: REGION.regulatedWetlands,
       type: "feature", defaultVisible: false, defaultOpacity: 0.75
     },
     {
@@ -1477,7 +1485,7 @@ require([
       type: "feature", defaultVisible: false, defaultOpacity: 0.75
     }
   ];
-  const ZONING_URL = "https://services6.arcgis.com/c8bwOPjaFB6olbad/arcgis/rest/services/Zoning_public_0cbc5bef4b974348a124240af384c110/FeatureServer/0";
+  const ZONING_URL = REGION.zoningLayer;
   const TOWNS_LAYER_CONFIG = {
     key: "towns", title: "Town Boundaries",
     url: "https://services1.arcgis.com/FCaUeJ5SOVtImake/ArcGIS/rest/services/CT_Municipalities/FeatureServer/0",
@@ -1538,8 +1546,8 @@ require([
   const view = new MapView({
     container: "viewDiv",
     map: map,
-    zoom: 11,
-    center: [-72.05, 41.45] // SECOG region, southeastern Connecticut
+    zoom: REGION.mapZoom,
+    center: REGION.mapCenter
   });
 
   // Both left and right panels now float over the map edge-to-edge (top to bottom), so any
@@ -1786,7 +1794,7 @@ require([
   });
   (function () { // town outlines (no fill) + name labels, SECOG region only
     const layer = new FeatureLayer({
-      url: TOWNS_LAYER_CONFIG.url, popupEnabled: false, definitionExpression: "PlanningRegion = 'Southeastern Connecticut'",
+      url: TOWNS_LAYER_CONFIG.url, popupEnabled: false, definitionExpression: "PlanningRegion = '" + REGION.planningRegion.replace(/'/g, "''") + "'",
       renderer: { type: "simple", symbol: { type: "simple-fill", color: [0, 0, 0, 0], outline: { color: "#0a2a66", width: 2 } } },
       labelingInfo: [{
         labelExpressionInfo: { expression: "$feature.Municipality" }, labelPlacement: "always-horizontal",
@@ -2187,10 +2195,9 @@ require([
   // ================= STORMWATER + PLANNING TABS =================
   // Screening-level lookups against public services, run per selected parcel and cached.
   const DEEP = "https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/";
-  const SEC6 = "https://services6.arcgis.com/c8bwOPjaFB6olbad/arcgis/rest/services/";
   const FEMA_URL = "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28";
   const BLDG_URL = "https://services3.arcgis.com/3FL1kr7L4LvwA2Kb/arcgis/rest/services/CT_Buildings/FeatureServer/0";
-  const TIP_URL  = SEC6 + "TIP_27_to_30_2_view/FeatureServer/1";
+  const TIP_URL  = REGION.tipProjects;
   const ERU_SQFT = 2700;
   const envCache = {};
   let envToken = 0;
@@ -2214,7 +2221,7 @@ require([
   function zoningUrl() { return ZONING_URL; } /* one regional layer, town-independent */
 
   // TIP project lists (CSV exports) live in the SECOG transportation repo; projects are located via CTDOT work-area geometry.
-  const TIP_CSV = ["tip-2025-2028.csv", "tip-2027-2030.csv"].map(function (f) { return "https://raw.githubusercontent.com/CookedCoast/transportation/main/data/" + f; });
+  const TIP_CSV = REGION.tipLists || [];
   const CTDOT_WORK = "https://services1.arcgis.com/FCaUeJ5SOVtImake/ArcGIS/rest/services/CTDOT_Project_Work_Areas/FeatureServer/0";
   const baseProj = function (id) { return String(id).trim().replace(/[A-Za-z]+$/, ""); }; // 0414-0073CN -> 0414-0073
   let tipListP = null;
@@ -2275,15 +2282,15 @@ require([
         safe(geomQuery(DEEP + "Ground_Water_Classifications_Polygon/FeatureServer/0", gj)),         //3
         safe(geomQuery(DEEP + "Natural_Diversity_Database/FeatureServer/0", gj)),                   //4
         safe(geomQuery(FEMA_URL, gj, { outFields: "FLD_ZONE,ZONE_SUBTY,SFHA_TF,STATIC_BFE" })),     //5
-        safe(geomQuery(SEC6 + "Wetlands_Regulated_WFL1/FeatureServer/0", gj, { returnGeometry: "true", outSR: "102100", outFields: "Type" })), //6
+        safe(geomQuery(REGION.regulatedWetlands, gj, { returnGeometry: "true", outSR: "102100", outFields: "Type" })), //6
         safe(geomQuery(DEEP + "Impaired_2024_River_Lake_Estuary_Set/FeatureServer/0", gj, ft)),     //7
         safe(geomQuery(DEEP + "Impaired_2024_River_Lake_Estuary_Set/FeatureServer/1", gj, ft)),     //8
         safe(geomQuery(DEEP + "Impaired_2024_River_Lake_Estuary_Set/FeatureServer/2", gj, ft)),     //9
         safe(geomQuery(BLDG_URL, gj, { returnGeometry: "true", outSR: "102100", outFields: "OBJECTID" })), //10
         zUrl ? safe(geomQuery(zUrl, gj)) : Promise.resolve({ ok: false, v: [] }),                   //11
-        safe(geomQuery(SEC6 + "SewerConnectionOptions/FeatureServer/4", gj)),                       //12
-        safe(geomQuery(SEC6 + "Public_Water_Supply_Service_Area_in_Connecticut/FeatureServer/2", gj)), //13
-        safe(geomQuery(SEC6 + "ConstructionActivity_view/FeatureServer/0", gj, { distance: "0.5", units: "esriSRUnit_StatuteMile", outFields: "NumberOfUnits,AffordableUnits,DevelopmentName,BuidlingStatus" })), //14
+        safe(geomQuery(REGION.sewerAreas, gj)),                       //12
+        safe(geomQuery(REGION.publicWaterAreas, gj)), //13
+        safe(geomQuery(REGION.housingActivity, gj, { distance: "0.5", units: "esriSRUnit_StatuteMile", outFields: "NumberOfUnits,AffordableUnits,DevelopmentName,BuidlingStatus" })), //14
         safe(tipNear(bj)),                                                                           //15
         safe(parcelLayerRef.queryRelatedFeatures({ objectIds: [oid], relationshipId: CAMA_RELATIONSHIP_ID, outFields: ["zone", "zone_description", "land_acres"] }).then(function (r) { const b = r[oid]; return b && b.features ? b.features : []; })) //16
       ]);
@@ -2337,10 +2344,9 @@ require([
           row("Base Flood Elevation", bfe.length ? Math.max.apply(null, bfe) + " ft" : null) +
           row("Inland Wetland Soils" + bad(6), R[6].length ? list(R[6].map(function (f) { return attr(f, "Type"); })) + " · " + wetPct.toFixed(0) + "%" : "None mapped") +
           row("Natural Diversity Database" + bad(4), R[4].length ? pill("Within NDDB area — consult DEEP", "warn") : "Outside NDDB area") + "</table>") +
-        '<div class="lnkRow">' + lnk("Watersheds Explorer", "https://watersheds.secogct.gov/") +
-          lnk("Stormwater Utility Guide", "https://storymaps.arcgis.com/stories/304c2afcdf1b43a68c978b344cf15832") +
+        '<div class="lnkRow">' + (REGION.stormwaterLinks || []).map(function (l) { return lnk(l.label, l.url); }).join("") +
           lnk("FEMA Flood Map", "https://msc.fema.gov/portal/search?AddressQuery=" + encodeURIComponent(loc)) + "</div>" +
-        SRC("Sources: SECOG Watersheds Explorer (watersheds.secogct.gov) — CT DEEP, UConn CLEAR, US EPA, USGS. Basins, impaired waters (2024 IWQR), aquifer protection, public supply watersheds, groundwater classes and NDDB: CT DEEP. Flood zones: FEMA NFHL. Wetlands, sewer areas: SECOG. Buildings: 2023 statewide. Screening estimates only — verify with the source agency.");
+        SRC("Sources: basins, impaired waters (2024 IWQR), aquifer protection, public supply watersheds, groundwater classes and NDDB: CT DEEP. Flood zones: FEMA NFHL. Regulated wetlands: " + txt(REGION.orgShort) + ". Buildings: 2023 statewide. Screening estimates only — verify with the source agency.");
 
       // ---------- PLANNING ----------
       const z = R[11][0], cama = R[16][0] ? R[16][0].attributes : {};
@@ -2354,7 +2360,7 @@ require([
       const acres = cama.land_acres != null ? Number(cama.land_acres).toFixed(2) + " ac" : null;
       const pl = banner("ZONING &amp; GROWTH", A, zClass ? "Zone " + txt(zClass) + (attr(z, "Zones_Gen") ? " · " + txt(attr(z, "Zones_Gen")) : "") : (zUrl ? "No zone mapped" : "Zoning layer not available for this town"), [
         [sewer.length ? txt(sewer[0].split(" ")[0]) : "—", "SEWER"], [R[14].length + " / " + n0(hous) + " u", "HOUSING ≤ ½ MI"], [tipRows.length, "TIP ≤ ¼ MI"]]) +
-        card("Zoning (SECOG regional zoning)", "<table>" +
+        card("Zoning (" + txt(REGION.orgShort) + " regional zoning)", "<table>" +
           row("District" + bad(11), z ? txt((zClass || "") + (attr(z, "ZONEDESC") ? " – " + attr(z, "ZONEDESC") : "")) : null) +
           row("General Category", z ? txt(attr(z, "Zones_Gen") || "") : null) +
           row("CAMA Zone (assessor)", cama.zone ? txt(cama.zone + (cama.zone_description ? " – " + cama.zone_description : "")) : null) +
@@ -2376,8 +2382,8 @@ require([
           (tipTitles.length ? row("Projects", tipTitles.slice(0, 5).map(txt).join("<br>")) : "") + "</table>") +
         '<div class="lnkRow">' +
           lnk("Zoning Regulations", z ? attr(z, "FileLink") : null) + lnk("Town Zoning Map", z ? attr(z, "MapLink") : null) +
-          lnk("Transportation Projects", "https://transportationprojects.secogct.gov/") + "</div>" +
-        SRC("Sources: SECOG regional zoning and housing activity; TIP project lists (25–28 and 27–30 cycles) and costs from SECOG Transportation Projects (transportationprojects.secogct.gov), located using CTDOT project work areas; sewer and water service areas: SECOG; CAMA zone and acreage: town assessor. Screening information only — confirm with the town.");
+          (REGION.planningLinks || []).map(function (l) { return lnk(l.label, l.url); }).join("") + "</div>" +
+        SRC("Sources: regional zoning, housing activity, TIP project lists and costs, and sewer and water service areas: " + txt(REGION.orgShort) + "; TIP projects located using CTDOT project work areas; CAMA zone and acreage: town assessor. Screening information only — confirm with the town.");
 
       envCache[oid] = { st: st, pl: pl };
       if (token === envToken) { stEl.innerHTML = st; plEl.innerHTML = pl; }
@@ -3111,8 +3117,9 @@ require([
       !/multi.?family|two.family|apartment|duplex|townhouse|attached|multiple.dwelling|elderly housing|affordable|middle housing/.test(m)) return "Single-family only";
     return ZCATS.indexOf(a.Zones_Gen) >= 0 ? a.Zones_Gen : "Other";
   }
-  const zTownWhere = function (town) { // the zoning map splits Groton into "Groton Town" and "Groton City"
-    return town === "Groton" ? "TownName IN ('Groton Town','Groton City')" : "TownName = '" + town.replace(/'/g, "''") + "'";
+  const zTownWhere = function (town) { // a town can appear under several names on the zoning map (region.json zoningTownNames)
+    const names = (REGION.zoningTownNames || {})[town] || [town];
+    return "TownName IN (" + names.map(function (n) { return "'" + String(n).replace(/'/g, "''") + "'"; }).join(",") + ")";
   };
   const zoneNorm = function (v) { return String(v || "").toUpperCase().replace(/[\s.\-_]/g, ""); };
   const zoneAreaCache = {};
@@ -3936,8 +3943,8 @@ require([
     const g = c.getContext("2d"), font = function (px, w) { g.font = (w || "") + " " + px + "px 'Segoe UI', Arial, sans-serif"; };
     g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
     g.fillStyle = "#0a2a66"; font(0.095 * S, "bold"); g.textBaseline = "alphabetic"; g.textAlign = "left";
-    g.fillText("SOUTHEASTERN CONNECTICUT COUNCIL OF GOVERNMENTS  (SECOG)", M, 0.3 * S);
-    g.textAlign = "right"; g.fillText("parcels.secogct.gov", W - M, 0.3 * S); g.textAlign = "left";
+    g.fillText(REGION.orgName.toUpperCase() + "  (" + REGION.orgShort + ")", M, 0.3 * S);
+    g.textAlign = "right"; g.fillText(REGION.siteAddress, W - M, 0.3 * S); g.textAlign = "left";
     g.fillStyle = "#0a2a66"; font(0.28 * S, "bold");
     g.fillText(exportTitle(), M, 0.62 * S);
     g.fillStyle = "#555"; font(0.12 * S); g.textAlign = "right"; g.fillText(new Date().toLocaleDateString(), W - M, 0.62 * S); g.textAlign = "left";
@@ -3974,7 +3981,7 @@ require([
         i++;
       });
     }
-    g.fillStyle = "#777"; font(0.1 * S); g.fillText("parcels.secogct.gov  |  SECOG Parcel Viewer  |  For informational purposes only. Not a legal survey.", M, H - 0.28 * S);
+    g.fillStyle = "#777"; font(0.1 * S); g.fillText(REGION.siteAddress + "  |  " + REGION.appTitle + "  |  For informational purposes only. Not a legal survey.", M, H - 0.28 * S);
     return c;
   }
   // custom scale: zoom so that the frame covers (frame width in paper inches) x N ground units
@@ -4042,7 +4049,7 @@ require([
   });
 
   // ================= PLAIN-ENGLISH SEARCH: AI (Workers AI via /api/ask) first, rule-based parser as fallback =================
-  const ASK_TOWNS = ["North Stonington","New London","East Lyme","Stonington","Bozrah","Colchester","Franklin","Griswold","Groton","Lebanon","Ledyard","Lisbon","Montville","Norwich","Preston","Salem","Sprague","Waterford","Windham"];
+  const ASK_TOWNS = REGION.towns.slice().sort(function (a, b) { return b.length - a.length; }); // longest first: "North Stonington" before "Stonington"
   const ASK_TYPES = { vacant: "Vacant", residential: "Resid", commercial: "Comm", industrial: "Indust", apartment: "Apart", condo: "Condo", condominium: "Condo", farm: "Farm", exempt: "Exempt", "single family": "Single", "two family": "Two Fam", "three family": "Three Fam" };
   const ASK_MIN = "(?:over|above|more than|greater than|larger than|bigger than|at least|exceeding|>)";
   const ASK_MAX = "(?:under|below|less than|smaller than|at most|no more than|<)";
@@ -4058,7 +4065,7 @@ require([
     let s = " " + q.trim() + " ";
     const take = function (re) { const m = re.exec(s); if (m) s = s.replace(m[0], " "); return m; };
     // town
-    for (const t of ASK_TOWNS) { const m = take(new RegExp("\\b" + t + "\\b", "i")); if (m) { f.town = t; notes.push("Town: " + t); break; } }
+    for (const t of ASK_TOWNS) { const m = take(new RegExp("\\b" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i")); if (m) { f.town = t; notes.push("Town: " + t); break; } }
     // acres
     let m;
     if ((m = take(/between\s+([\d.,]+)\s*(?:and|to|-)\s*([\d.,]+)\s*acres?/i))) { f.acresMin = askNum(m[1]); f.acresMax = askNum(m[2]); }
@@ -4291,13 +4298,7 @@ require([
     }
   }
   // Example questions, shown when the empty Ask box gets focus; clicking one runs it.
-  const ASK_EXAMPLES = [
-    ["Find parcels", ["vacant land over 10 acres in Montville", "homes in Niantic that sold over $500k", "homes built after 1990 with 3+ bedrooms in Ledyard",
-      "how many commercial parcels in Norwich and their total acres?"]],
-    ["Move the map", ["zoom to 12 Main St Norwich", "show flood zones and wetlands", "compare 2023 aerials with 1934"]],
-    ["Selected parcel", ["what's the zoning and flood zone here?", "how does this compare to nearby sales?", "open comps"]],
-    ["How to", ["how do I measure an area?", "how do I print with a legend?"]]
-  ];
+  const ASK_EXAMPLES = REGION.askExamples || [];
   (function () {
     const box = document.getElementById("askExamples"), input = document.getElementById("askInput");
     box.innerHTML = ASK_EXAMPLES.map(function (g) {
@@ -4947,6 +4948,11 @@ const LCC = (function () {
   mkReady = true;
   view.when(restoreShared);
 
+});
+}).catch(function (e) { // without its settings the map can't start: say so on the splash
+  console.error(e);
+  const card = document.querySelector(".splash-card");
+  if (card) card.insertAdjacentHTML("beforeend", "<p style='color:#c92a2a'><b>The map couldn't load its settings (region.json).</b> Check that the file is published next to index.html and is valid JSON.</p>");
 });
 </script>
 
