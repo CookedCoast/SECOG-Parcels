@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>How to use the Parcel Viewer</title>
+<style>
+  :root { --navy: #0a2a66; --blue: #0c64a8; --green: #76b25b; --ink: #1b2027; --soft: #4a5361; --line: #dde3ea; --bg: #f4f6f9; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--ink); background: var(--bg); line-height: 1.55; }
+  header { background: var(--navy); color: #fff; padding: 18px 20px; border-bottom: 4px solid var(--green); }
+  header h1 { margin: 0; font-size: 21px; } header p { margin: 4px 0 0; color: #c9d8ec; font-size: 14px; }
+  main { max-width: 820px; margin: 0 auto; padding: 8px 20px 40px; }
+  nav { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 16px 0; font-size: 14px; }
+  nav a { margin-right: 14px; white-space: nowrap; line-height: 2; }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 4px 20px 14px; margin: 14px 0; }
+  h2 { font-size: 17px; color: var(--navy); margin: 16px 0 8px; } h3 { font-size: 14.5px; margin: 14px 0 4px; }
+  p, li { font-size: 14.5px; } ul, ol { padding-left: 22px; } li { margin: 3px 0; }
+  a { color: var(--blue); }
+  kbd { font: 12px/1 ui-monospace, Consolas, monospace; background: var(--bg); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 2px 5px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 6px 0; }
+  th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--line); } th { color: var(--soft); font-weight: 600; }
+  .note { font-size: 13px; color: var(--soft); }
+  .back { display: inline-block; margin-top: 10px; color: #fff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>How to use the <span data-r="appTitle">Parcel Viewer</span></h1>
+  <p>Find parcels, see their owners, values, sales and constraints, and make marked-up maps.</p>
+  <a class="back" href="index.html">‹ Open the map</a>
+</header>
+<main>
+<nav>
+  <a href="#find">Find parcels</a><a href="#panel">Parcel panel</a><a href="#ask">Ask bar</a><a href="#maps">Layers and basemaps</a>
+  <a href="#measure">Measure</a><a href="#markup">Markup</a><a href="#print">Print and share</a><a href="#phone">On a phone</a><a href="#data">About the data</a>
+</nav>
+
+<section id="find">
+  <h2>Find parcels</h2>
+  <ul>
+    <li><b>Click a parcel</b> on the map to select it and open its panel. <kbd>Ctrl</kbd> or <kbd>Shift</kbd>-click adds more parcels; the <b>Lasso</b> in Search selects everything inside a shape you draw.</li>
+    <li><b>Search</b> (left tool strip): type a parcel ID, an address or an owner's name.</li>
+    <li><b>Filters</b>: pick a town first, and the zoning, neighborhood and property-type lists fill with that town's values. You can also set assessed value, acres, sale price and year, year built, living area and bedrooms. <b>Apply filters</b> shows the matches; <b>Reset</b> clears them.</li>
+    <li><b>Results</b> lists the matches. Sort them, click one to zoom to it, or export them to CSV. <b>Table</b> (top of the page) shows them as a full table.</li>
+    <li><b>Abutters</b>: in a parcel's panel, set a distance and press Abutters to list the parcels within it, ready to export for notice mailings.</li>
+  </ul>
+</section>
+
+<section id="panel">
+  <h2>The parcel panel</h2>
+  <p>Selecting a parcel opens a panel on the right. Drag its edge to make it wider; use the ‹ › arrows when not all tabs fit.</p>
+  <table>
+    <tr><th>Tab</th><th>What it shows</th></tr>
+    <tr><td>Property</td><td>Owner and mailing address, parcel IDs, land use, assessor zone and its zoning category, acres, and a link to the town's property card</td></tr>
+    <tr><td>Values</td><td>Assessed and appraised values for land, buildings and the total</td></tr>
+    <tr><td>Sales</td><td>Qualified sales nearby. Choose a distance and a period. <b>All nearby</b> lists every sale with medians; <b>Best comps</b> ranks the most similar sales and gives an indicated value range, also shown at the top of the tab. Click a sale to zoom to it.</td></tr>
+    <tr><td>Stormwater</td><td>Estimated roof and paved area, drainage basin, aquifer and watershed areas, impaired waters, flood zone and wetlands</td></tr>
+    <tr><td>Planning</td><td>Zoning district, flood zone, wetlands, sewer and water service, nearby housing construction and transportation projects, and links to the town's zoning regulations</td></tr>
+  </table>
+  <p>The buttons at the top of the panel zoom to the parcel, buffer it, find abutters, show nearby places, open Google Street View, and export.</p>
+</section>
+
+<section id="ask">
+  <h2>Ask bar</h2>
+  <p>Type a request in plain English in the box at the top of the page, or press the microphone and say it. Click into the empty box to see example questions.</p>
+  <ul>
+    <li><b>Find parcels:</b> "vacant land over 10 acres in Montville", "how many homes sold over $500k since 2020?"</li>
+    <li><b>Move the map:</b> "zoom to 12 Main St Norwich", "show flood zones", "compare 2023 aerials with 1934"</li>
+    <li><b>Ask about the selected parcel:</b> "how does it compare to nearby sales?", "open comps"</li>
+    <li><b>Get help:</b> "how do I print with a legend?"</li>
+  </ul>
+  <p class="note">Searches fill in the Filters, so you can check and adjust them. Answers about a parcel come only from what its tabs show; check the tabs before relying on them. The Ask bar doesn't give zoning rules, permits, or legal or tax advice.</p>
+</section>
+
+<section id="maps">
+  <h2>Layers and basemaps</h2>
+  <ul>
+    <li><b>Layers</b>: turn on zoning, buildings, town lines, elevation, wetlands, farmland soils, natural diversity areas and FEMA flood zones; set transparency and order. <b>Add Data</b> adds a map service by its address.</li>
+    <li><b>Basemap</b>: streets, satellite, topographic, light gray, Connecticut aerial photos (2023, 2019, 2016, 2012 and 1934), and lidar shaded relief or hillshade.</li>
+    <li><b>Swipe</b>: in Basemap, pick a second map and press Swipe, then drag the divider to compare them. Stop swipe ends it.</li>
+    <li>The <b>Legend</b> and <b>Bookmarks</b> buttons sit at the bottom of the map.</li>
+  </ul>
+</section>
+
+<section id="measure">
+  <h2>Measure</h2>
+  <p><b>Measure &amp; COGO</b> has distance and area tools, and a bearing-and-distance traverse for laying out lines from a deed or survey description.</p>
+</section>
+
+<section id="markup">
+  <h2>Markup</h2>
+  <p>Pick a tool in <b>Markup</b>: point, line, arrow, polygon, rectangle, circle, text, <b>Distance</b> (a line labeled with its length), <b>Area + size</b> or <b>Leader label</b>. Choose a color from the swatches, or More for any color.</p>
+  <h3>Drawing lines and shapes</h3>
+  <ol>
+    <li>Click the start point.</li>
+    <li>Click the next point, or point the mouse in a direction, type a length such as <kbd>100</kbd> and press <kbd>Enter</kbd>. Hold <kbd>Shift</kbd> to square the next segment to the last one.</li>
+    <li>Finish with <kbd>Enter</kbd> on an empty length, a double-click, or the Finish button. After a typed length, a double-click ends the line at that point without adding another.</li>
+  </ol>
+  <p><kbd>Backspace</kbd> removes the last point; <kbd>Esc</kbd> starts over. <b>Type exact distances</b> builds a line from lengths and bearings, or turns of 90°.</p>
+  <h3>Snapping</h3>
+  <p>Points snap to parcel lines and corners, to the corners of other markups, and to the points of the line you're drawing, so you can join lines or close a shape exactly. A ring shows when a point will snap. Turn it off with the Snap checkbox.</p>
+  <h3>Labels</h3>
+  <p>A <b>Leader label</b> uses the text in the label box, or "Note" if it's empty. To change it later, choose <b>Edit / move label</b>, click the label, and retype it. The same tool moves and rotates distance and area labels.</p>
+  <p><b>Undo</b> removes the last markup; <b>Clear all</b> removes every markup. Tool windows can be minimized with the – button so you can see more of the map while you draw.</p>
+</section>
+
+<section id="print">
+  <h2>Print and share</h2>
+  <ul>
+    <li><b>Print / Export</b> shows a frame on the map. Choose the page size and orientation, a title, the legend and a scale, then export a PDF, PNG or JPG, or print. Markups are included.</li>
+    <li><b>Share</b> (top right) copies a link that opens the same view, basemap, selected parcel and markups.</li>
+  </ul>
+</section>
+
+<section id="phone">
+  <h2>On a phone</h2>
+  <p>The tools are in a strip along the bottom. Tapping a parcel opens its panel from the bottom; the ▴ button expands it to full height, and it scrolls. Results opens only when you tap Results.</p>
+</section>
+
+<section id="data">
+  <h2>About the data</h2>
+  <p>Parcel lines come from town tax maps and assessor data from each town's assessment system. Assessor data is updated periodically and can run more than a year behind; the Sales tab says how current its sales are. Overlays come from the State of Connecticut, UConn, FEMA and <span data-r="orgShort">the council of governments</span>.</p>
+  <p class="note">The viewer is for general reference only. It is not a survey, title search, appraisal or zoning determination; the town's official records and regulations govern.</p>
+</section>
+<p><a href="index.html">‹ Open the map</a></p>
+</main>
+<script>
+  // Same names as the map (region.json); the defaults above stay if it can't load.
+  fetch("region.json").then(function (r) { return r.json(); }).then(function (R) {
+    document.title = "How to use the " + R.appTitle;
+    document.querySelectorAll("[data-r]").forEach(function (el) { el.textContent = R[el.dataset.r]; });
+  }).catch(function () {});
+</script>
+</body>
+</html>

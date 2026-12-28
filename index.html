@@ -524,6 +524,10 @@
     box-shadow: 0 12px 40px rgba(0,0,0,0.35);
     max-width: 460px;
     width: 100%;
+    box-sizing: border-box;
+    max-height: 100%;            /* fits the window: the disclaimer scrolls instead of the card running off-screen */
+    display: flex;
+    flex-direction: column;
     padding: 32px 28px;
     text-align: center;
   }
@@ -549,6 +553,8 @@
   .splash-disclaimer {
     text-align: left;
     max-height: 240px;
+    min-height: 72px;
+    flex: 0 1 auto;
     overflow-y: auto;
     border: 1px solid var(--line);
     border-radius: 8px;
@@ -565,7 +571,10 @@
     width: 100%;
     padding: 12px 16px;
     font-size: 14px;
+    flex: none;
   }
+  .splash-help { display: block; margin-top: 12px; font-size: 13.5px; color: var(--blue); flex: none; }
+  .splash-card h1 { flex: none; }
 
   /* ===== Atlas-style layout: header, tool rail, floating tool panels, right sidecar ===== */
   :root { --navy: #0a2a66; --blue: #0c64a8; --green: #76b25b; }
@@ -804,7 +813,8 @@
   #detailsPaneInfo .seg, #detailsPaneSales .seg { gap:4px; margin:6px 0; } #detailsPaneInfo .seg button, #detailsPaneSales .seg button { width:auto; flex:none; padding:3px 9px; font-size:11px; }
   #detailsPaneInfo .areaVal { padding:6px 10px; font-size:15px; white-space:nowrap; } #detailsPaneInfo .areaVal button { width:auto; padding:2px 8px; font-size:14px; }
   .details-pane .dcardBody tr.totRow td, .details-pane .dcardBody tr.totRow td.label { color:var(--blue); font-weight:800; } .details-pane .dcardBody tr.totRow td.label { padding-left:22px; }
-  img.splash-logo { display: block; width: 210px; max-width: 70%; height: auto; margin: 0 auto 18px; border-radius: 0; background: none; }
+  img.splash-logo { display: block; width: 210px; max-width: 70%; height: auto; max-height: 16vh; object-fit: contain; flex: none; margin: 0 auto 18px; border-radius: 0; background: none; }
+  @media (max-height: 560px) { .splash-card { padding: 16px 20px; } img.splash-logo { margin-bottom: 8px; } .splash-card h1 { margin-bottom: 8px; } .splash-disclaimer { margin-bottom: 12px; } }
   img.mini-logo { width: 26px; height: auto; border-radius: 0; background: none; }
   #appHeader img.mini-logo { background: #fff; padding: 3px 4px; border-radius: 5px; box-sizing: content-box; }
   .splash-card { border-top: 5px solid var(--green); }
@@ -902,6 +912,7 @@
       the information provided here.</p>
     </div>
     <button id="splashProceedBtn">Click here to proceed</button>
+    <a class="splash-help" href="help.html" target="_blank" rel="noopener">How to use the map</a>
   </div>
 </div>
 <script>
@@ -1364,7 +1375,9 @@
 
 <script>
 // Region settings (region.json) load first; everything below reads REGION.
+let regionLoaded = false;
 fetch("region.json").then(function (r) { if (!r.ok) throw new Error("region.json " + r.status); return r.json(); }).then(function (REGION) {
+regionLoaded = true;
 document.title = REGION.appTitle;
 document.querySelectorAll("[data-r]").forEach(function (el) { el.textContent = REGION[el.dataset.r]; });
 document.querySelectorAll("[data-r-src]").forEach(function (el) { el.src = REGION[el.dataset.rSrc]; el.alt = REGION[el.dataset.rAlt] || ""; });
@@ -5006,7 +5019,9 @@ const LCC = (function () {
 }).catch(function (e) { // without its settings the map can't start: say so on the splash
   console.error(e);
   const card = document.querySelector(".splash-card");
-  if (card) card.insertAdjacentHTML("beforeend", "<p style='color:#c92a2a'><b>The map couldn't load its settings (region.json).</b> Check that the file is published next to index.html and is valid JSON.</p>");
+  if (card) card.insertAdjacentHTML("beforeend", regionLoaded
+    ? "<p style='color:#c92a2a'><b>The map couldn't start.</b> Check your connection and reload the page.</p>"
+    : "<p style='color:#c92a2a'><b>The map couldn't load its settings (region.json).</b> Check that the file is published next to index.html and is valid JSON.</p>");
 });
 </script>
 
