@@ -4978,13 +4978,14 @@ const LCC = (function () {
   mk("mkTDone").addEventListener("click", mkTFinish);
   mk("mkText").addEventListener("keydown", function (e) { if (e.key === "Enter" && isLineTool() && mkTPts.length > 1) { e.preventDefault(); mkTFinish(); } });
 
-  // share link: view, basemap, selected parcel and markups packed into the URL hash
+  // share link: view, basemap, layers that are on, selected parcel and markups packed into the URL hash (nothing stored on a server)
   const b64 = function (s) { return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
   const unb64 = function (s) { return decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/")))); };
   function buildShareUrl() {
     const st = {
       c: [Math.round(view.center.longitude * 1e5) / 1e5, Math.round(view.center.latitude * 1e5) / 1e5],
       s: Math.round(view.scale), b: mk("basemapSelect").value,
+      v: (parcelLayer.visible ? ["parcels"] : []).concat(presetLayerEntries.filter(function (e) { return e.layer.visible; }).map(function (e) { return e.key; })),
       p: selectedParcelGraphic ? selectedParcelGraphic.attributes[FIELD_PID] : null,
       m: markupLayer.graphics.toArray().filter(function (g) { return !g.attributes.aux; }).map(function (g) {
         const a = g.attributes, r1 = function (v) { return Math.round(v * 10) / 10; };
@@ -5005,6 +5006,7 @@ const LCC = (function () {
     try {
       const st = JSON.parse(unb64(m[1]));
       if (st.b) { mk("basemapSelect").value = st.b; mk("basemapSelect").dispatchEvent(new Event("change")); }
+      if (Array.isArray(st.v)) askLayers(st.v, ["parcels"].concat(presetLayerEntries.map(function (e) { return e.key; })).filter(function (k) { return st.v.indexOf(k) < 0; })); // older links have no v: layers stay as they load
       (st.m || []).forEach(function (o) { mkAdd(geometryJsonUtils.fromJSON(o.g), o.k, o.c, o.t, o.l ? { lx: o.l[0], ly: o.l[1], la: o.l[2] } : null); });
       view.goTo({ center: st.c, scale: st.s }, { animate: false });
       if (st.p) parcelLayer.queryFeatures({ where: FIELD_PID + " = '" + String(st.p).replace(/'/g, "''") + "'", outFields: ["*"], returnGeometry: true, outSpatialReference: view.spatialReference })
