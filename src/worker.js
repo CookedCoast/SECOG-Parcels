@@ -87,16 +87,6 @@ function region(env) { // shortcut: cached for the instance's life; a region.jso
     .catch((e) => { regionP = null; throw e; }));
 }
 
-// best-effort per-visitor limit (per Worker instance) so one page can't drain the daily free AI allowance
-const hits = new Map();
-function limited(ip) {
-  const now = Date.now(), h = hits.get(ip) || { n: 0, t: now };
-  if (now - h.t > 60000) { h.n = 0; h.t = now; }
-  h.n++; hits.set(ip, h);
-  if (hits.size > 5000) hits.clear();
-  return h.n > 20;
-}
-
 // keep only fields we understand, with sane types and values
 export function clean(raw, towns) {
   const out = {};
@@ -120,6 +110,7 @@ export function clean(raw, towns) {
   return out;
 }
 
+const MAX_BODY = 32000; // bytes; the page sends at most a 300-character question and 6,000 characters of parcel text
 async function readBody(request) { try { return await request.json(); } catch (e) { return {}; } }
 
 async function ask(request, env) {
@@ -157,8 +148,13 @@ export default {
     const path = new URL(request.url).pathname;
     if (path !== "/api/ask" && path !== "/api/explain") return env.ASSETS.fetch(request);
     if (request.method !== "POST") return Response.json({ error: "POST only" }, { status: 405 });
-    if (limited(request.headers.get("cf-connecting-ip") || "?")) return Response.json({ error: "busy" }, { status: 429 });
-    try { return await (path === "/api/ask" ? ask(request, env) : explain(request, env)); }
-    catch (e) { return Response.json({ error: "ai unavailable" }, { status: 503 }); }
+    if (request.headers.get("origin") !== new URL(request.url).origin) return Response.json({ error: "this page only" }, { status: 403 });
+    const size = Number(request.headers.get("content-length"));
+    if (!size || size > MAX_BODY) return Response.json({ error: "too large" }, { status: 413 });
+    try {
+      const { success } = await env.ASK_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") || "?" });
+      if (!success) return Response.json({ error: "busy" }, { status: 429 });
+      return await (path === "/api/ask" ? ask(request, env) : explain(request, env));
+    } catch (e) { return Response.json({ error: "ai unavailable" }, { status: 503 }); }
   }
 };
