@@ -947,9 +947,10 @@
       <div class="mkHead">Measure &amp; label</div>
       <div class="mk-grid">
         <button class="secondary mk" data-mk="dim">Distance</button><button class="secondary mk" data-mk="measarea">Area + size</button>
-        <button class="secondary mk" data-mk="leader">Leader label</button><button class="secondary mk" data-mk="editlabel">Move / rotate label</button>
+        <button class="secondary mk" data-mk="leader">Leader label</button><button class="secondary mk" data-mk="editlabel">Edit / move label</button>
       </div>
-      <div id="mkRotRow" style="display:none"><label for="mkRot">Label angle <b id="mkRotVal">0°</b></label>
+      <div id="mkRotRow" style="display:none"><div id="mkLblRow" style="display:none"><label for="mkLblText">Label text</label><input id="mkLblText" type="text" maxlength="120" /></div>
+        <label for="mkRot">Label angle <b id="mkRotVal">0°</b></label>
         <input id="mkRot" type="range" min="-180" max="180" step="1" value="0" style="width:100%" />
         <div class="btn-row"><button id="mkRot0" class="secondary" type="button">Level</button><button id="mkRotDone" class="secondary" type="button">Done</button></div></div>
       <details id="mkType" class="exOpts"><summary>Type exact distances</summary>
@@ -4713,14 +4714,14 @@ const LCC = (function () {
     document.querySelectorAll(".mk").forEach(function (b) { b.classList.toggle("active", b.dataset.mk === tool); });
     mk("mkStatus").textContent = {
       text: "Type a label, then click the map.",
-      leader: "Type a label, click the spot to point at, then where the label goes. Double-click or Enter to finish.",
+      leader: "Click the spot to point at, then where the label goes. Double-click or Enter to finish. The label is the text box above, or \"Note\"; change it later with Edit / move label.",
       dim: "Click the start. For the next point, click, or type a length and press Enter. Double-click or Enter to finish.",
       measarea: "Click around the area (or type lengths + Enter). Double-click or Enter to finish. The size is labeled.",
       polygon: "Click the corners (or type lengths + Enter). Double-click or Enter to finish.",
       polyline: "Click points, or type a length + Enter toward the cursor. Double-click or Enter to finish.",
       arrow: "Click points, or type a length + Enter toward the cursor. Double-click or Enter to finish.",
       rect: "Drag to draw a rectangle.", circle: "Drag out from the center to draw a circle.",
-      editlabel: "Click a distance, area or leader label, then drag it to move. Use the slider to rotate."
+      editlabel: "Click a distance, area or leader label, then drag it to move. Use the slider to rotate; leader labels can be retyped."
     }[tool] || "Click the map to draw. Double-click to finish lines/areas.";
     mkArm();
   }
@@ -4784,6 +4785,9 @@ const LCC = (function () {
       mkSel = hit.graphic;
       mkSvm.update([mkSel], { tool: "move", enableRotation: false, enableScaling: false });
       const a = Math.round(mkSel.symbol.angle || 0); mk("mkRot").value = a; mk("mkRotVal").textContent = a + "°";
+      const isLeader = mkSel.attributes.kind === "leader";
+      mk("mkLblRow").style.display = isLeader ? "" : "none";
+      if (isLeader) { mk("mkLblText").value = mkSel.symbol.text || ""; mk("mkLblText").select(); }
       mk("mkRotRow").style.display = "";
     });
   });
@@ -4792,6 +4796,13 @@ const LCC = (function () {
     if (e.state === "complete") { mkSel = null; mk("mkRotRow").style.display = "none"; }
   });
   mk("mkRot").addEventListener("input", function () { mkSetAngle(Number(this.value)); });
+  mk("mkLblText").addEventListener("input", function () { // retype a leader label; the markup keeps it (and share links carry it)
+    if (!mkSel || mkSel.attributes.kind !== "leader") return;
+    const v = this.value, sym = mkSel.symbol.clone(); sym.text = v.trim() ? v : " "; mkSel.symbol = sym; mkSel.attributes.text = v;
+    const main = markupLayer.graphics.find(function (x) { return x.attributes.gid === mkSel.attributes.gid && !x.attributes.aux; });
+    if (main) main.attributes.text = v;
+  });
+  mk("mkLblText").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); mkSvm.complete(); } });
   mk("mkRot0").addEventListener("click", function () { mkSetAngle(0); });
   mk("mkRotDone").addEventListener("click", function () { mkSvm.complete(); });
 
@@ -4868,9 +4879,8 @@ const LCC = (function () {
     ddeBuf = "";
   }
   function mkTFinish() {
-    const kind = LINE_KINDS.indexOf(mkTool) >= 0 ? mkTool : "dim", closed = kind === "polygon" || kind === "measarea", t = mk("mkText").value.trim();
+    const kind = LINE_KINDS.indexOf(mkTool) >= 0 ? mkTool : "dim", closed = kind === "polygon" || kind === "measarea", t = mk("mkText").value.trim() || (kind === "leader" ? "Note" : "");
     if (mkTPts.length < (closed ? 3 : 2)) { mk("mkTOut").textContent = closed ? "Add at least 3 points first." : "Add at least one segment first."; return; }
-    if (kind === "leader" && !t) { mk("mkTOut").textContent = mk("mkStatus").textContent = "Type the label text, then press Enter to finish."; mk("mkText").focus(); return; }
     const wm = mkTPts.map(toWM), sr = { wkid: 102100 };
     mkAdd(geometryJsonUtils.fromJSON(closed ? { rings: [wm.concat([wm[0]])], spatialReference: sr } : { paths: [wm], spatialReference: sr }), kind, mk("mkColor").value, kind === "leader" ? t : "");
     mkTPts = []; ddeBuf = ""; mkTDraw(); mk("mkTOut").textContent = "Added.";
