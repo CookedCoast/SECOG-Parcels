@@ -1910,7 +1910,7 @@ require([
       row.className = "layer-row";
       row.innerHTML =
         '<input type="checkbox" ' + (entry.layer.visible ? "checked" : "") + ' />' +
-        '<span class="layer-name">' + entry.title + '</span>' +
+        '<span class="layer-name">' + txt(entry.title) + '</span>' +
         '<button class="remove" title="Remove layer">✕</button>';
       row.querySelector('input[type="checkbox"]').addEventListener("change", function (e) {
         entry.layer.visible = e.target.checked;
@@ -2082,8 +2082,8 @@ require([
     let html = "<table>";
     rows.forEach(function (row) {
       const raw = row.source === "parcel" ? parcelAttrs[row.field] : (camaAttrs ? camaAttrs[row.field] : undefined);
-      let val = row.money ? money(raw) : row.decimals != null && raw != null && raw !== "" && isFinite(raw) ? Number(raw).toFixed(row.decimals) : textOrDash(raw);
-      if (row.field === CAMA_ZONE && raw) { const x = zoneXwText(parcelAttrs[FIELD_TOWN], raw); if (x) val = txt(val) + ' <small style="font-weight:400;color:#5c6675">· ' + txt(x) + "</small>"; }
+      let val = txt(row.money ? money(raw) : row.decimals != null && raw != null && raw !== "" && isFinite(raw) ? Number(raw).toFixed(row.decimals) : textOrDash(raw));
+      if (row.field === CAMA_ZONE && raw) { const x = zoneXwText(parcelAttrs[FIELD_TOWN], raw); if (x) val += ' <small style="font-weight:400;color:#5c6675">· ' + txt(x) + "</small>"; }
       html += "<tr><td class=\"label\">" + row.label + "</td><td>" + val + "</td></tr>";
     });
     html += "</table>";
@@ -2101,8 +2101,8 @@ require([
     ];
     let html = "<table>";
     items.forEach(function (item) {
-      const cell = item.url
-        ? '<a href="' + item.url + '" target="_blank" rel="noopener noreferrer">Open</a>'
+      const cell = /^https?:\/\//i.test(String(item.url || "").trim())
+        ? '<a href="' + txt(String(item.url).trim()) + '" target="_blank" rel="noopener noreferrer">Open</a>'
         : "—";
       html += "<tr><td class=\"label\">" + item.label + "</td><td>" + cell + "</td></tr>";
     });
@@ -2146,7 +2146,7 @@ require([
     const sale = num(c.sale_price);
     return '<div class="pBanner"><div class="pbk">ASSESSMENT &amp; SALES</div><div class="pbAddr">' + txt(titleCase(a[FIELD_LOC])) + '</div>' +
       '<div class="pbTown">' + txt(String(a[FIELD_TOWN] || "").toUpperCase()) + ', CT</div>' +
-      '<div class="pbPill">Valuation Year ' + (c.valuation_year || "—") + "</div></div>" +
+      '<div class="pbPill">Valuation Year ' + txt(c.valuation_year || "—") + "</div></div>" +
       '<div class="pStats"><div><b>' + m0(c.assessed_total) + "</b><span>ASSESSED TOTAL</span></div><div><b>" + m0(c.appraised_total) +
       "</b><span>APPRAISED (MARKET)</span></div><div><b>" + (sale ? money(sale) : "—") + "</b><span>LAST SALE</span></div></div>" +
       card("Assessment (70% of market value)", tbl(
@@ -2154,7 +2154,7 @@ require([
         r("Prior Year Total", m0(c.pre_yr_assessed_total)) + r("Change from Prior Year", chg) + r("Assessment / Appraisal Ratio", ratio))) +
       card("Appraisal", tbl(
         r("Land", m0(c.appraised_land)) + r("Building", m0(c.appraised_building)) + r("Outbuilding", m0(c.appraised_outbuilding)) +
-        r("Valuation (Revaluation) Year", c.valuation_year || "—"))) +
+        r("Valuation (Revaluation) Year", txt(c.valuation_year || "—")))) +
       card("Building", tbl(
         r("Model / Occupancy", txt(textOrDash(c.model)) + " / " + txt(textOrDash(c.occupancy))) + r("Condition", txt(textOrDash(c.condition))) +
         r("Year Built (actual / effective)", (num(c.ayb) ? Math.round(num(c.ayb)) : "—") + " / " + (num(c.eyb) ? Math.round(num(c.eyb)) : "—")) +
@@ -2230,7 +2230,7 @@ require([
   const uniq = function (arr) { return arr.filter(function (v, i) { return v != null && arr.indexOf(v) === i; }); };
   function row(label, val) { return "<tr><td class=\"label\">" + label + "</td><td>" + (val == null || val === "" ? "—" : val) + "</td></tr>"; }
   function sec(title, rows) { return card(title, "<table>" + rows + "</table>"); }
-  const txt = function (s) { return String(s).replace(/[<>&]/g, function (c) { return { "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]; }); };
+  const txt = function (s) { return String(s).replace(/[<>&"']/g, function (c) { return { "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" }[c]; }); };
 
   function zoningUrl() { return ZONING_URL; } /* one regional layer, town-independent */
 
@@ -3033,8 +3033,8 @@ require([
       const row = document.createElement("div");
       row.className = "row";
       row.innerHTML =
-        '<div class="apn">' + pair.row["Parcel ID"] + "</div>" +
-        '<div class="owner">' + (pair.row["Owner"] !== "—" ? pair.row["Owner"] : pair.row["Location"]) + "</div>";
+        '<div class="apn">' + txt(pair.row["Parcel ID"]) + "</div>" +
+        '<div class="owner">' + txt(pair.row["Owner"] !== "—" ? pair.row["Owner"] : pair.row["Location"]) + "</div>";
       row.addEventListener("click", function () {
         if (pair.feature && pair.feature.geometry) {
           view.goTo({ target: pair.feature.geometry, scale: 3000 }).then(function () {
@@ -3054,7 +3054,8 @@ require([
 
   // ---- Export helpers ----
   function csvEscape(val) {
-    const s = String(val === null || val === undefined ? "" : val);
+    let s = String(val === null || val === undefined ? "" : val);
+    if (/^[=+\-@\t\r]./.test(s) && isNaN(s)) s = "'" + s; // spreadsheets run text that starts like a formula
     if (/[",\n]/.test(s)) {
       return '"' + s.replace(/"/g, '""') + '"';
     }
@@ -3174,8 +3175,7 @@ require([
         if (token !== townListToken) return;
         const seen = {}, opts = res.opts.filter(function (o) { if (!o[0] || seen[o[0]]) return false; seen[o[0]] = 1; return true; });
         opts.sort(function (a, b) { return a[0].localeCompare(b[0], undefined, { numeric: true }); });
-        const attr = function (v) { return txt(v).replace(/"/g, "&quot;"); };
-        sel.innerHTML = '<option value="">Any (' + opts.length + ")</option>" + opts.map(function (o) { return '<option value="' + attr(o[0]) + '">' + txt(o[1]) + "</option>"; }).join("");
+        sel.innerHTML = '<option value="">Any (' + opts.length + ")</option>" + opts.map(function (o) { return '<option value="' + txt(o[0]) + '">' + txt(o[1]) + "</option>"; }).join("");
         sel.disabled = false; sel.dataset.src = res.src;
         const typed = inp.value.trim(), hit = typed && opts.filter(function (o) { return zoneNorm(o[0]) === zoneNorm(typed); })[0];
         if (hit) { sel.value = hit[0]; inp.value = ""; } // an Ask or typed value that names an option becomes the pick (R40 = R-40)
@@ -3902,7 +3902,7 @@ require([
     return new Promise(function (resolve, reject) {
       const savedDefine = window.define; window.define = undefined;
       const s = document.createElement("script");
-      s.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+      s.src = "vendor/jspdf-4.2.1.umd.min.js";
       const restore = function () { window.define = savedDefine; };
       s.onload = function () { restore(); resolve(); };
       s.onerror = function () { restore(); reject(); };

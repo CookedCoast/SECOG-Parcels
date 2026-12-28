@@ -5,5 +5,7 @@
   // static site; requests that match no file (only /api/ask) reach the Worker
   "assets": { "directory": ".", "binding": "ASSETS" },
   // Workers AI for the Ask bar (free daily allocation)
-  "ai": { "binding": "AI" }
+  "ai": { "binding": "AI" },
+  // Ask bar: 20 requests a minute per visitor address, counted at each Cloudflare location (Wrangler 4.36 or newer)
+  "ratelimits": [{ "name": "ASK_LIMIT", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }]
 }

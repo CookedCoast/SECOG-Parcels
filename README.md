@@ -10,7 +10,11 @@ overlays, markup, printing and a plain-English Ask bar. Live site: https://parce
 | `index.html` | The whole app: one page, ArcGIS Maps SDK for JavaScript 4.30 |
 | `region.json` | **Everything specific to one region**: names, logos, services, towns, villages, links, example questions |
 | `src/worker.js` | Cloudflare Worker: serves the site and the Ask bar endpoints (Workers AI) |
-| `wrangler.jsonc` | Cloudflare settings |
+| `wrangler.jsonc` | Cloudflare settings, including the Ask bar's per-visitor limit |
+| `_headers` | Security headers, including which sites may show the map in a frame |
+| `vendor/` | jsPDF (PDF export), served from this site |
+| `tools/test-hardening.mjs` | Tests for text escaping, CSV export and the Ask bar's checks: `node tools/test-hardening.mjs` |
+| `CHANGELOG.md` | What changed, and what it means for users |
 | `data/zone-crosswalk.json` | Assessor zone codes matched to zoning-map categories (built by `tools/zone-crosswalk`) |
 | `tools/check-region.mjs` | Checks `region.json` against the live services |
 
@@ -28,6 +32,7 @@ and this app's field names follow that format (`Link`, `Town_Name`, `Location`, 
 3. **Edit `region.json`**: titles, organization name, site address, map center, your planning region's name as the state
    writes it (for example `"Naugatuck Valley"`), the service addresses and layer numbers, your towns, village names that
    people type instead of a town, and the example questions. Leave an optional layer out and its row shows "unavailable".
+   In `_headers`, replace `secogct.gov` with the sites allowed to embed your map.
 4. **Replace the logos** named in `region.json` (`logo` for the splash screen, `mark` for the header).
 5. **Check it:** `node tools/check-region.mjs` (Node 18 or newer). Fix every FAIL; WARN lines are features that will be
    missing or partial.
