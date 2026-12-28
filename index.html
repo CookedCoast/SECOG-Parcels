@@ -635,6 +635,12 @@
   #askStatus { position: absolute; top: 40px; left: 0; right: 0; background: #fff; color: var(--ink); border-radius: 6px; padding: 8px 10px;
     font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.25); display: none; }
   #askStatus.on { display: block; }
+  #askExamples { position: absolute; top: 40px; left: 0; right: 0; background: #fff; color: var(--ink); border-radius: 6px; padding: 4px 0; z-index: 5;
+    font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.25); max-height: 60vh; overflow-y: auto; }
+  #askExamples[hidden] { display: none; }
+  #askExamples .exHead { padding: 6px 10px 2px; font-weight: 600; color: #666; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; }
+  #askExamples button { display: block; width: 100%; margin: 0; text-align: left; background: none; border: 0; box-shadow: none; font-weight: 400; color: var(--ink); padding: 5px 10px 5px 18px; font-size: 12.5px; cursor: pointer; border-radius: 0; }
+  #askExamples button:hover, #askExamples button:focus { background: #eef3fb; outline: none; }
   #askStatus { max-height: 60vh; overflow-y: auto; line-height: 1.45; } #askStatus .askAnswer { white-space: pre-wrap; margin-top: 4px; }
   #askMic { margin: 0; width: auto; padding: 6px 9px; display: inline-flex; align-items: center; } #askMic[hidden] { display: none; }
   #askMic.listening { background: #c92a2a !important; color: #fff !important; animation: micPulse 1.2s infinite; }
@@ -905,7 +911,7 @@
   <div id="appHeader">
     <div class="brand"><img class="mini-logo" src="secog-mark.svg" alt="SECOG"> SECOG Parcel Viewer <span style="font-weight:400;font-size:11px;color:#b9cde4;margin-left:6px;">parcels.secogct.gov</span></div>
     <div class="viewSwitch"><button id="viewMapBtn" class="active">Map</button><button id="viewTableBtn">Table</button></div>
-    <div id="askWrap"><input id="askInput" type="text" placeholder='Ask anything: "homes in Niantic that sold over $500k"' autocomplete="off" maxlength="300" /><button id="askMic" class="hdrBtn" type="button" title="Speak your question" aria-label="Speak your question" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button><button id="askBtn" class="hdrBtn">Ask</button><div id="askStatus"></div></div>
+    <div id="askWrap"><input id="askInput" type="text" placeholder='Ask anything: "homes in Niantic that sold over $500k"' autocomplete="off" maxlength="300" /><button id="askMic" class="hdrBtn" type="button" title="Speak your question" aria-label="Speak your question" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button><button id="askBtn" class="hdrBtn">Ask</button><div id="askStatus"></div><div id="askExamples" role="listbox" aria-label="Example questions" hidden></div></div>
     <div class="spacer"></div>
     <button id="shareBtn" class="hdrBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg> Share link</button>
   </div>
@@ -3161,7 +3167,7 @@ require([
     return "(" + ys.join(" AND ") + ")";
   }
   let askAfterFilter = null; // one-shot hook: the Ask bar's summary runs on the next filter results
-  function filterDone(features, camaByLink) { const cb = askAfterFilter; askAfterFilter = null; if (cb) cb(features, camaByLink || {}); }
+  function filterDone(features, camaByLink) { const cb = askAfterFilter; askAfterFilter = null; if (cb) cb(features, camaByLink || {}); } // features null = the query failed
 
   document.getElementById("applyFiltersBtn").addEventListener("click", function () {
     const statusEl = document.getElementById("filterStatus");
@@ -3238,7 +3244,7 @@ require([
         filterDone(parcelFeatures, null);
         statusEl.textContent = parcelFeatures.length + " parcel" + (parcelFeatures.length === 1 ? "" : "s") + " match this filter.";
       }).catch(function (err) {
-        console.error(err);
+        console.error(err); filterDone(null);
         statusEl.textContent = "Filter query failed — check field names in the script.";
       });
       return;
@@ -3287,10 +3293,10 @@ require([
         statusEl.textContent = parcelFeatures.length + " parcel" + (parcelFeatures.length === 1 ? "" : "s") + " match these filters.";
       }).catch(function (err) {
         console.error(err);
-        statusEl.textContent = "Matched " + uniqueLinks.length + " parcels, but loading details failed.";
+        filterDone(null); statusEl.textContent = "Matched " + uniqueLinks.length + " parcels, but loading details failed.";
       });
     }).catch(function (err) {
-      console.error(err);
+      console.error(err); filterDone(null);
       statusEl.textContent = "Filter query failed — check field names in the script.";
     });
   });
@@ -4191,7 +4197,7 @@ require([
     if (features.length >= 5000) lines.push("<span style='color:#a15c00'>Capped at 5,000 parcels; totals cover those only.</span>");
     return lines.join("<br>");
   }
-  function askShow(html) { const st = document.getElementById("askStatus"); st.innerHTML = html; st.classList.add("on"); }
+  function askShow(html) { const st = document.getElementById("askStatus"); st.innerHTML = html; st.classList.add("on"); document.getElementById("askExamples").hidden = true; }
   const ASK_DATA_NOTE = "<br><span style='color:#666;font-size:11px'>AI answer from the data shown in the app; check the tabs before relying on it.</span>";
 
   // Carries out a non-search request. Returns true when handled (search falls through to the filter path).
@@ -4254,17 +4260,59 @@ require([
       const head = "<b>Searching for:</b> " + r.notes.map(txt).join(" · ") +
         (r.notApplied ? "<br><span style='color:#a15c00'>Not applied: " + txt(r.notApplied) + "</span>" : "");
       const foot = "<br><span style='color:#666'>Edit in Filters to refine." + (via ? " · Understood with AI" : "") + "</span>";
-      askShow(head + (raw && raw.summary ? "<br>Counting…" : "") + foot);
-      if (raw && raw.summary) {
-        const t0 = Date.now();
-        askAfterFilter = function (features, camaByLink) { if (Date.now() - t0 < 120000) askShow(head + "<br>" + askSummaryHtml(features, camaByLink) + foot); };
-      }
+      askShow(head + "<br>Searching…" + foot);
+      const t0 = Date.now(), wantSummary = !!(raw && raw.summary);
+      askAfterFilter = function (features, camaByLink) {
+        if (Date.now() - t0 > 120000) return;
+        let out;
+        if (!features) out = "<span style='color:#c92a2a'><b>The search didn't go through.</b> Try again in a moment.</span>";
+        else if (!features.length) out = "<span style='color:#c92a2a'><b>No parcels matched.</b></span> Try fewer conditions, a wider range or another town" +
+          (r.notes.length > 2 ? " (drop one of the conditions above)" : "") + ". Words may need to match how the assessor records them, e.g. owner names as LAST FIRST.";
+        else if (wantSummary) out = askSummaryHtml(features, camaByLink);
+        else out = "<b>" + features.length.toLocaleString() + " parcel" + (features.length === 1 ? "" : "s") + " found</b>" + (features.length >= 5000 ? " (showing the first 5,000)" : "") + ". See Results.";
+        askShow(head + "<br>" + out + foot);
+      };
       document.getElementById("applyFiltersBtn").click();
       setView("map");
     } finally {
       askBusy = false; document.getElementById("askBtn").disabled = false;
     }
   }
+  // Example questions, shown when the empty Ask box gets focus; clicking one runs it.
+  const ASK_EXAMPLES = [
+    ["Find parcels", ["vacant land over 10 acres in Montville", "homes in Niantic that sold over $500k", "homes built after 1990 with 3+ bedrooms in Ledyard",
+      "how many commercial parcels in Norwich and their total acres?"]],
+    ["Move the map", ["zoom to 12 Main St Norwich", "show flood zones and wetlands", "compare 2023 aerials with 1934"]],
+    ["Selected parcel", ["what's the zoning and flood zone here?", "how does this compare to nearby sales?", "open comps"]],
+    ["How to", ["how do I measure an area?", "how do I print with a legend?"]]
+  ];
+  (function () {
+    const box = document.getElementById("askExamples"), input = document.getElementById("askInput");
+    box.innerHTML = ASK_EXAMPLES.map(function (g) {
+      return "<div class='exHead'>" + txt(g[0]) + "</div>" + g[1].map(function (q) { return "<button type='button' role='option'>" + txt(q) + "</button>"; }).join("");
+    }).join("");
+    let quiet = false; // set when Escape closes the list and focus goes back to the box
+    const show = function () { if (quiet) { quiet = false; return; } if (!input.value.trim()) { document.getElementById("askStatus").classList.remove("on"); box.hidden = false; } };
+    input.addEventListener("focus", show);
+    input.addEventListener("click", show);
+    input.addEventListener("input", function () { box.hidden = !!input.value.trim(); });
+    input.addEventListener("blur", function () { setTimeout(function () { if (!box.contains(document.activeElement)) box.hidden = true; }, 150); });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") box.hidden = true;
+      if (e.key === "ArrowDown") { e.preventDefault(); if (box.hidden) show(); if (!box.hidden) box.querySelector("button").focus(); }
+    });
+    box.addEventListener("keydown", function (e) {
+      const bs = [].slice.call(box.querySelectorAll("button")), i = bs.indexOf(document.activeElement);
+      if (e.key === "ArrowDown" && i < bs.length - 1) { e.preventDefault(); bs[i + 1].focus(); }
+      if (e.key === "ArrowUp") { e.preventDefault(); (i > 0 ? bs[i - 1] : input).focus(); }
+      if (e.key === "Escape") { box.hidden = true; quiet = true; input.focus(); }
+    });
+    box.addEventListener("focusout", function () { setTimeout(function () { if (!box.contains(document.activeElement) && document.activeElement !== input) box.hidden = true; }, 150); });
+    box.addEventListener("click", function (e) {
+      const b = e.target.closest("button"); if (!b) return;
+      input.value = b.textContent; box.hidden = true; runAsk();
+    });
+  })();
   document.getElementById("askBtn").addEventListener("click", runAsk);
   document.getElementById("askInput").addEventListener("keydown", function (e) { if (e.key === "Enter") runAsk(); });
 
